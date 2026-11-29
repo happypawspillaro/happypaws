@@ -30,7 +30,7 @@
          rel="noopener noreferrer">Ver en YouTube</a>
     {% elif item.tipo == "tiktok" %}
       <div class="mt-auto">
-        {% include "includes/embeds/tiktok_embed.html" with item_tiktok_id=item.tiktok_id item_tiktok_url=item.url item_title=item.titulo %}
+        {% include "includes/embeds/tiktok_embed.html" with item_tiktok_id=item.tiktok_id item_tiktok_url=item.url item_title=item.titulo item_tiktok_aspect_ratio=item.aspect_ratio %}
       </div>
       <a class="btn btn-outline-primary btn-sm align-self-start mt-3"
          href="{{ item.url }}"

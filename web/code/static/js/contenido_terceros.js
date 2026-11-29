@@ -50,6 +50,7 @@
 
 		evento.preventDefault();
 		cargar(embed);
+		embed.querySelector("iframe")?.focus();
 	});
 
 	document.addEventListener("hpp:consentimiento", sincronizarConsentimiento);

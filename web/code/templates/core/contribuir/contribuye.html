@@ -8,10 +8,10 @@
 {% block content %}
   <main class="container content-page py-4">
     {% include "core/partials/content_page_header.html" with page_heading="Contribuye con Happy Paws Píllaro" page_intro="Tu apoyo hace posible nuestro trabajo por el bienestar animal y la comunidad." %}
-    <section class="mb-5" aria-labelledby="aporte">
+    <div class="mb-5">
       {% include "includes/embeds/google_workspace_embed.html" with document=contribuye %}
       <p class="small text-muted">Estamos en proceso de trámite para tener una cuenta oficial. Actualizaremos esta información cuando esté disponible.</p>
-    </section>
+    </div>
     <section aria-labelledby="apadrinamientos">
       {% include "core/partials/content_section_heading.html" with section_id="apadrinamientos" section_title="Apadrinamientos" %}
       <p class="text-secondary lh-lg">

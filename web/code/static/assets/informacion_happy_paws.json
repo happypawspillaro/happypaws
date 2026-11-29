@@ -62,13 +62,13 @@
 		"eventos_gallery": [
 			{
 				"src": "assets/areas_trabajo/eventos/match_canino_2026.jpg",
-				"alt": "2do Match Canino Presidente Urbina 2025",
-				"caption": "Segundo Match Canino '!Tenencia con amor, dile no al dolor¡' Presidente Urbina, Octubre de 2026"
+				"alt": "2do Match Canino Presidente Urbina 2026",
+				"caption": "Segundo Match Canino '¡Tenencia con amor, dile no al dolor!' Presidente Urbina, Octubre de 2026"
 			},
 			{
 				"src": "assets/areas_trabajo/eventos/match_canino_2025.jpg",
 				"alt": "1er Match Canino Presidente Urbina 2025",
-				"caption": "Primer Match Canino Presidente Urbina, Noviembre 2025, Noviembre de 2025"
+				"caption": "Primer Match Canino Presidente Urbina, Noviembre de 2025"
 			},
 			{
 				"src": "assets/areas_trabajo/eventos/evento_sm.jpg",
@@ -105,7 +105,7 @@
 			"id": "registro-envenenamientos-caninos-pillaro",
 			"title": "Registro Público envenenamiento caninos Píllaro desde Mayo 2025",
 			"text": "La realidad de los envenenamientos masivos e impunes en el Cantón Santiago de Píllaro es preocupante, hemos registrado los casos de envenenamiento como medida de presión para tomar acciones para disuadir el cometimiento de éste delito.",
-			"iframe_title": "Registro público de enenamientos masivos e impunes Santiago de Píllaro",
+			"iframe_title": "Registro público de envenenamientos masivos e impunes Santiago de Píllaro",
 			"embedded_url": "https://docs.google.com/spreadsheets/d/e/2PACX-1vSnm4umUQ_3BgkphBL4vsNSy_xDLKM_oD8xG6fDgzrvUgavkzu4LG1kk-3xs6wJyi5Yhvo127jJS4Cx/pubhtml?gid=1350382432&amp;single=true&amp;widget=true&amp;headers=false",
 			"url": "https://docs.google.com/spreadsheets/d/1K26NxwJC_PP5Nfd1kjiYh8RvnA8fOXspqScI8hXDJWU/edit?gid=1350382432#gid=1350382432"
 		}
@@ -148,6 +148,7 @@
 					"tipo": "tiktok",
 					"url": "https://www.tiktok.com/@diablosdepillaro/video/7695944296247217428",
 					"tiktok_id": "7695944296247217428",
+					"aspect_ratio": "16:9",
 					"fuente": "Diablos de Píllaro Industria Cultural"
 				}
 			],

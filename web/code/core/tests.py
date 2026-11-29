@@ -13,6 +13,7 @@ from core.cache import _cargar_archivo_cached, obtener_diccionario_json
 from core.management.commands.seed_demo import normalizar_contacto
 from core.templatetags.whatsapp_filters import whatsapp_link
 from core.views import listar_canton_parroquia, obtener_barrios
+from django.template.loader import render_to_string
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from medical_cases.models import MedicalCase
@@ -25,6 +26,28 @@ class HomeViewTests(TestCase):
     def test_home_responde_ok(self):
         resp = self.client.get(reverse("core:home"))
         self.assertEqual(resp.status_code, 200)
+
+
+class TikTokEmbedTemplateTests(TestCase):
+    def test_aspect_ratio_por_video(self):
+        for aspect_ratio, ratio_class in (
+            ("16:9", "ratio-16x9"),
+            ("9:16", "ratio-9x16"),
+        ):
+            with self.subTest(aspect_ratio=aspect_ratio):
+                rendered = render_to_string(
+                    "core/partials/media_item.html",
+                    {
+                        "item": {
+                            "tipo": "tiktok",
+                            "tiktok_id": "123",
+                            "url": "https://www.tiktok.com/video/123",
+                            "titulo": "Video de prueba",
+                            "aspect_ratio": aspect_ratio,
+                        }
+                    },
+                )
+                self.assertIn(f"ratio {ratio_class} media-embed media-embed-tiktok", rendered)
 
 
 class ResponsiveBaseTests(TestCase):
