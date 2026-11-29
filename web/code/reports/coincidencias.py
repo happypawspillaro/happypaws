@@ -82,7 +82,7 @@ class Coincidencia:
 
 
 def _normalizar(texto: str | None) -> str:
-    """Minúsculas, sin tildes y con las letras decorativas de redes sociales hechas normales."""
+    """Minúsculas, sin tildes y sin las letras decorativas de redes sociales."""
     texto = unicodedata.normalize("NFKD", texto or "")
     return "".join(c for c in texto if not unicodedata.combining(c)).casefold().strip()
 
