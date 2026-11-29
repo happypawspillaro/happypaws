@@ -19,11 +19,11 @@ _DESPLAZAMIENTOS = (
 )
 
 
-def _letra_negrita(caracter: str) -> str:
+def _letra_negrita(letra: str) -> str:
     for inicio, fin, base in _DESPLAZAMIENTOS:
-        if inicio <= caracter <= fin:
-            return chr(base + ord(caracter) - ord(inicio))
-    return caracter
+        if inicio <= letra <= fin:
+            return chr(base + ord(letra) - ord(inicio))
+    return letra
 
 
 def negrita(texto: str) -> str:
@@ -66,7 +66,7 @@ def texto_reporte(reporte, url: str) -> str:
         TipoReporte.MALTRATO: (
             "⚠️",
             "MALTRATO O ABANDONO",
-            "Si tienes información, escríbenos. Tu reporte es confidencial.",
+            "Si tienes información, escríbenos.",
         ),
     }
     hashtags = {
