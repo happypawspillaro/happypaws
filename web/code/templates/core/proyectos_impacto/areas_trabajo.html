@@ -33,5 +33,15 @@
       <p class="text-secondary lh-lg">Trabajamos con instituciones y autoridades para impulsar acciones en favor de la fauna urbana.</p>
       {% include "core/partials/image_gallery.html" with gallery_id="galeria-gestion-publica" gallery_label="Galería de acciones de gestión pública" gallery_images=gestion_gallery gallery_empty_label="Galería de acciones de gestión pública" %}
     </section>
+    <section aria-labelledby="gestion-redes-sociales">
+      {% include "core/partials/content_section_heading.html" with section_id="gestion-redes-sociales" section_title="Gestión pública por Redes Sociales" %}
+      <div class="row g-4">
+        {% for item in gestion_publicaciones %}
+          {% if item.titulo and item.url %}
+            <div class="col-12 col-lg-6">{% include "core/partials/media_item.html" with item=item %}</div>
+          {% endif %}
+        {% endfor %}
+      </div>
+    </section>
   </main>
 {% endblock %}

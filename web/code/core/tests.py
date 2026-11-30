@@ -58,6 +58,11 @@ class ResponsiveBaseTests(TestCase):
         self.assertContains(resp, 'name="viewport"')
         self.assertContains(resp, "width=device-width")
 
+    def test_seccion_de_gestion_publica_referencia_su_encabezado(self):
+        resp = self.client.get(reverse("core:areas_trabajo"))
+        self.assertContains(resp, '<section aria-labelledby="gestion-redes-sociales">')
+        self.assertContains(resp, 'id="gestion-redes-sociales"')
+
     def test_paginas_publicas_responden_ok(self):
         for nombre in [
             "core:home",
