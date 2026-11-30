@@ -47,7 +47,7 @@
 
 8. Antes de inicializar tu página y si es primera vez, sigue las instrucciones para generar [migraciones](#migraciones) y crear un [superusuario](#superusuario).
 
-9. Descarga e inicializa tus archivos estáticos de la s iguiente forma:
+9. Descarga e inicializa tus archivos estáticos de la siguiente forma:
 
    a. Descarga los [assets](https://drive.google.com/drive/folders/1fmYzc3mj3u6DaYlxmAqMCY9HXGfhckU9?usp=drive_link) y descomprimelos en tu carpeta `web/code/static`
 
