@@ -2,7 +2,7 @@
 	"name": "happypaws",
 	"private": true,
 	"devDependencies": {
-		"@biomejs/biome": "2.6.8",
+		"@biomejs/biome": "2.6.9",
 		"@playwright/mcp": "0.0.86",
 		"prettier": "3.10.1"
 	}
