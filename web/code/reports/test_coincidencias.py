@@ -5,6 +5,7 @@ from constants import Especie, Sexo
 from django.test import TestCase
 from reports.coincidencias import (
     MAXIMO_SUGERENCIAS,
+    _puntos_fecha,
     buscar_coincidencias,
     obtener_rasgos,
 )
@@ -89,6 +90,7 @@ class BuscarCoincidenciasTests(TestCase):
     def test_mismo_codigo_de_parroquia_en_otro_canton_no_es_la_misma(self):
         # "SA" es San Andrés en Píllaro; se compara junto con el cantón.
         self.perdida.parroquia = "SA"
+        self.perdida.titulo = "Gatita gris"
         crear(canton="AM", parroquia="SA")
         coincidencia = buscar_coincidencias(self.perdida)[0]
         self.assertFalse([m for m in coincidencia.motivos if "parroquia" in m or "barrio" in m])
@@ -117,6 +119,19 @@ class BuscarCoincidenciasTests(TestCase):
             crear()
         with self.assertNumQueries(2):  # candidatos y sus fotos
             buscar_coincidencias(self.perdida)
+
+
+class PuntosFechaTests(TestCase):
+    def test_bajan_sin_saltos_hasta_cero_a_los_90_dias(self):
+        puntos = [_puntos_fecha(dias)[0] for dias in range(91)]
+        self.assertEqual((puntos[0], puntos[30], puntos[60], puntos[90]), (21, 17, 11, 0))
+        self.assertTrue(all(antes >= despues for antes, despues in zip(puntos, puntos[1:])))
+        self.assertEqual(_puntos_fecha(120)[0], 0)
+
+    def test_motivo(self):
+        self.assertEqual(_puntos_fecha(0)[1], "el mismo día")
+        self.assertEqual(_puntos_fecha(1)[1], "1 día de diferencia")
+        self.assertEqual(_puntos_fecha(5)[1], "5 días de diferencia")
 
 
 class ObtenerRasgosTests(TestCase):
@@ -148,3 +163,13 @@ class CoincidenciasEnDetalleTests(TestCase):
         self.assertNotContains(self.client.get(self.perdida.get_absolute_url()), 'id="coincidencias"')
         self.client.force_login(User.objects.create_user("staff", password="x", is_staff=True))
         self.assertContains(self.client.get(self.perdida.get_absolute_url()), "Sin aprobar")
+
+    def test_boton_para_descartar_solo_para_el_staff(self):
+        crear()
+        url = self.perdida.get_absolute_url()
+        self.assertNotContains(self.client.get(url), "data-descartar-coincidencia")
+        User.objects.create_user(username="staff", password="x", is_staff=True)
+        self.client.login(username="staff", password="x")
+        resp = self.client.get(url)
+        self.assertContains(resp, "data-descartar-coincidencia")
+        self.assertContains(resp, "js/coincidencias.js")

@@ -1,7 +1,8 @@
-{% load seo thumbnail %}
+{% load static seo thumbnail %}
 {% if coincidencias %}
   <section id="coincidencias"
            class="mt-5"
+           data-reporte="{{ reporte.pk }}"
            aria-labelledby="titulo-coincidencias">
     <h2 class="h4 mb-1" id="titulo-coincidencias">
       <i class="bi bi-search-heart" aria-hidden="true"></i> Podría ser la misma mascota
@@ -11,8 +12,16 @@
     </p>
     <div class="row g-3">
       {% for c in coincidencias %}
-        <div class="col-md-4">
-          <div class="card h-100">
+        <div class="col-md-4" data-coincidencia="{{ c.reporte.pk }}">
+          <div class="card h-100 position-relative">
+            {% if user.is_staff %}
+              {# Solo se oculta en este navegador; no cambia nada del reporte. #}
+              <button type="button"
+                      class="btn-close position-absolute top-0 end-0 m-2 bg-white rounded-circle p-2"
+                      data-descartar-coincidencia
+                      title="No es la misma mascota"
+                      aria-label="Ocultar sugerencia: {{ c.reporte.titulo }}"></button>
+            {% endif %}
             {% with foto=c.reporte.fotos.all.0 %}
               {% if foto %}
                 <img src="{% thumbnail foto.imagen 'card' %}"
@@ -38,4 +47,7 @@
       {% endfor %}
     </div>
   </section>
+  {% if user.is_staff %}
+    <script src="{% static 'js/coincidencias.js' %}"></script>
+  {% endif %}
 {% endif %}

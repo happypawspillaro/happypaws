@@ -4,7 +4,10 @@ Es una ayuda para que las personas comparen, no una identificación: cada sugere
 lleva los motivos que la explican y nunca cambia el estado de un reporte.
 """
 
+import logging
+import math
 import re
+import time
 import unicodedata
 from dataclasses import dataclass
 from datetime import timedelta
@@ -12,6 +15,8 @@ from datetime import timedelta
 from constants import Sexo
 
 from .models import EstadoReporte, Report, TipoReporte
+
+logger = logging.getLogger(__name__)
 
 TIPO_OPUESTO = {
     TipoReporte.PERDIDO: TipoReporte.ENCONTRADO,
@@ -23,9 +28,12 @@ TIPO_OPUESTO = {
 DIAS_TOLERANCIA = 2
 DIAS_MAXIMOS = 90
 
-# Mismo sexo y parroquia no bastan (55): hace falta cercanía en fecha o algún rasgo.
-PUNTAJE_MINIMO = 60
+# Mismo sexo y parroquia suman 55; con eso solo, la fecha tiene que estar a menos
+# de un mes (17 puntos). Si no, hace falta algún rasgo en común.
+PUNTAJE_MINIMO = 72
 MAXIMO_SUGERENCIAS = 3
+# Tope de candidatos que se comparan, por si algún día hay muchos reportes abiertos.
+MAXIMO_CANDIDATOS = 200
 
 PUNTOS_ESPECIE = 15
 PUNTOS_SEXO = 15
@@ -34,8 +42,10 @@ PUNTOS_PARROQUIA = 25
 PUNTOS_BARRIO = 10
 PUNTOS_POR_RASGO = 15
 MAXIMO_RASGOS = 3
-# (días de diferencia, puntos)
-PUNTOS_FECHA = ((7, 20), (30, 10), (DIAS_MAXIMOS, 0))
+# Puntos por cercanía en fecha: 25·(1 − e^(−0.02·(90 − días))). Bajan sin saltos
+# de unos 21 el mismo día a 17 al mes, 11 a los dos meses y 0 a los 90 días.
+PUNTOS_FECHA_MAXIMOS = 25
+DECAIMIENTO_FECHA = 0.02
 
 # Solo palabras que describen al animal. Con una lista cerrada, los nombres de
 # lugares, los saludos o los teléfonos de la descripción no suman puntos.
@@ -106,17 +116,22 @@ def _puntos_ubicacion(a: Report, b: Report) -> tuple[int, str | None]:
 
 
 def _puntos_fecha(dias: int) -> tuple[int, str]:
-    if dias == 0:
-        motivo = "el mismo día"
-    else:
+    motivo = "el mismo día"
+    if dias > 0:
         motivo = f"{dias} día{'' if dias == 1 else 's'} de diferencia"
-    return next(puntos for limite, puntos in PUNTOS_FECHA if dias <= limite), motivo
+    if dias >= DIAS_MAXIMOS:
+        return 0, motivo
+    puntos = PUNTOS_FECHA_MAXIMOS * (1 - math.exp(-DECAIMIENTO_FECHA * (DIAS_MAXIMOS - dias)))
+    return round(puntos), motivo
 
 
-def comparar(a: Report, b: Report) -> Coincidencia | None:
-    """Compara el reporte ``a`` con el candidato ``b``. ``None`` si no se parecen lo suficiente."""
-    if not a.especie or a.especie != b.especie:
-        return None
+def comparar(a: Report, b: Report, rasgos_a: set[str] | None = None) -> Coincidencia | None:
+    """Compara el reporte ``a`` con el candidato ``b``. ``None`` si no se parecen lo suficiente.
+
+    Supone que son de la misma especie: ``buscar_coincidencias`` ya filtra los
+    candidatos por especie. ``rasgos_a`` evita recalcular los rasgos de ``a``
+    con cada candidato.
+    """
     puntaje, motivos = PUNTOS_ESPECIE, [a.get_especie_display().lower()]
 
     sexos = {a.sexo, b.sexo}
@@ -135,7 +150,9 @@ def comparar(a: Report, b: Report) -> Coincidencia | None:
     puntaje += puntos
     motivos.append(motivo)
 
-    rasgos = sorted(obtener_rasgos(a) & obtener_rasgos(b))[:MAXIMO_RASGOS]
+    if rasgos_a is None:
+        rasgos_a = obtener_rasgos(a)
+    rasgos = sorted(rasgos_a & obtener_rasgos(b))[:MAXIMO_RASGOS]
     if rasgos:
         puntaje += PUNTOS_POR_RASGO * len(rasgos)
         motivos.append("en común: " + ", ".join(rasgos))
@@ -164,15 +181,27 @@ def buscar_coincidencias(reporte: Report, incluir_sin_aprobar: bool = False) -> 
     else:
         rango = (fecha - despues, fecha + antes)
 
+    inicio = time.perf_counter()
     candidatos = Report.objects.filter(
         tipo=opuesto,
         estado=EstadoReporte.ABIERTO,
         especie=reporte.especie,
         fecha_avistamiento__range=rango,
-    ).prefetch_related("fotos")
+    )
     if not incluir_sin_aprobar:
         candidatos = candidatos.filter(aprobado=True)
+    # El puntaje depende de la descripción, así que se calcula en Python y no se
+    # puede cortar en la consulta; el tope solo evita leer una tabla enorme.
+    candidatos = candidatos.order_by("-creado").prefetch_related("fotos")[:MAXIMO_CANDIDATOS]
 
-    coincidencias = [c for c in (comparar(reporte, candidato) for candidato in candidatos) if c]
+    rasgos = obtener_rasgos(reporte)
+    coincidencias = [c for c in (comparar(reporte, candidato, rasgos) for candidato in candidatos) if c]
     coincidencias.sort(key=lambda c: c.puntaje, reverse=True)
+    logger.info(
+        "Reporte %s: %d coincidencias entre %d candidatos en %.4f s",
+        reporte.pk,
+        len(coincidencias),
+        len(candidatos),
+        time.perf_counter() - inicio,
+    )
     return coincidencias[:MAXIMO_SUGERENCIAS]
