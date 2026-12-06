@@ -64,6 +64,10 @@ class TextoReporteTests(TestCase):
         texto = texto_reporte(crear_reporte(contacto_reportante="099 123 4567"), URL).texto
         self.assertEqual(texto.split("\n")[1], "📲 https://wa.me/593991234567")
 
+    def test_sin_whatsapp_en_maltrato(self):
+        reporte = crear_reporte(tipo=TipoReporte.MALTRATO, contacto_reportante="0991234567")
+        self.assertNotIn("wa.me", texto_reporte(reporte, URL).texto)
+
     def test_sin_whatsapp_si_el_contacto_ya_no_es_visible(self):
         reporte = crear_reporte(contacto_reportante="0991234567")
         reporte.creado = timezone.now() - timedelta(days=DIAS_CONTACTO_VISIBLE + 1)
