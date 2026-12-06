@@ -165,7 +165,7 @@ def publicacion(request, pk):
         "core/publicacion.html",
         {
             "objeto": reporte,
-            "texto": texto_reporte(reporte, url),
+            "publicacion": texto_reporte(reporte, url),
             "fotos": [foto.imagen for foto in reporte.fotos.all()],
             "volver": reporte.get_absolute_url(),
         },

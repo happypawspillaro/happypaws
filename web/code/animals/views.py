@@ -138,7 +138,7 @@ def publicacion(request, pk):
         "core/publicacion.html",
         {
             "objeto": animal,
-            "texto": texto_animal(animal, url),
+            "publicacion": texto_animal(animal, url),
             "fotos": fotos,
             "volver": reverse("animals:manage_detail", args=[animal.pk]),
         },
