@@ -147,12 +147,19 @@ LOGGING = {
             "class": "logging.StreamHandler",
             "formatter": LOG_FORMATTER,  # Dynamically switches formatters
         },
+        "null": {"class": "logging.NullHandler"},
     },
     "loggers": {
         "django": {
             "handlers": ["console"],
             "level": DJANGO_LOG_LEVEL,
             "propagate": False,  # Changed to False to prevent duplicate logs in root
+        },
+        # Los bots mandan pedidos con el Host de otros sitios (#105). Django ya
+        # responde 400; el traceback completo en el log solo es ruido.
+        "django.security.DisallowedHost": {
+            "handlers": ["null"],
+            "propagate": False,
         },
     },
     "root": {  # Root is a top-level key, not inside "loggers"

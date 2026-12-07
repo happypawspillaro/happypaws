@@ -2,6 +2,21 @@
 upstream uwsgi_app {
     server unix:/home/happypaws/code/uwsgi/uwsgi_app.sock;
 }
+
+# IP real del visitante (#105). Delante de este nginx hay otro proxy en la red
+# de Docker que manda la IP original en X-Forwarded-For; sin esto todos los
+# visitantes comparten la IP del proxy y el límite de pedidos los frenaría a todos.
+set_real_ip_from    172.16.0.0/12;
+set_real_ip_from    10.0.0.0/8;
+set_real_ip_from    192.168.0.0/16;
+real_ip_header      X-Forwarded-For;
+real_ip_recursive   on;
+
+# Límite de pedidos a Django por IP: 10 por segundo, con ráfagas de hasta 30
+# (una página con htmx hace varios). Los estáticos y la media no cuentan.
+limit_req_zone      $binary_remote_addr zone=django:10m rate=10r/s;
+limit_req_status    429;
+
 server {
     listen              80;
     server_name         ${APP_URL} ${LOCAL_URL};
@@ -15,7 +30,25 @@ server{
     client_max_body_size 50M;
     error_log   stderr warn;
     access_log /dev/stdout main;
+
+    # Rutas que solo piden los bots buscando vulnerabilidades (#105). El sitio
+    # no tiene PHP, WordPress, archivos ocultos ni Vite, así que se cierra la
+    # conexión sin responder (444) y el pedido no llega a Django.
+    location ~* \.(php\d?|phtml|asp|aspx|jsp|cgi)$ {
+        return 444;
+    }
+    location ~* ^/(wp-|wordpress|xmlrpc) {
+        return 444;
+    }
+    location ~ /@fs/ {
+        return 444;
+    }
+    location ~ /\.(?!well-known/) {
+        return 444;
+    }
+
     location / {
+        limit_req zone=django burst=30 nodelay;
         include /etc/nginx/uwsgi_params;
         uwsgi_pass uwsgi_app;
     }
