@@ -1,6 +1,8 @@
 {% extends "base.html" %}
+{% load migas %}
 {% block title %}{{ titulo }} · Panel{% endblock %}
 {% block content %}
+  {% migas "Casos médicos" "medical_cases:manage_list" titulo %}
   <div class="row justify-content-center">
     <div class="col-lg-8">
       <h1 class="h3 mb-4">{{ titulo }}</h1>
