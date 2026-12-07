@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load seo thumbnail %}
+{% load badges seo thumbnail %}
 {% block title %}{{ animal.titulo_seo|con_marca }}{% endblock %}
 {% block seo %}
   {% include "includes/seo_meta.html" with titulo=animal.titulo_seo|con_marca descripcion=animal.descripcion imagen=animal.foto_principal %}
@@ -46,7 +46,7 @@
     <div class="col-md-6">
       <h1 class="h3">{{ animal.titulo_seo }}</h1>
       <p>
-        <span class="badge bg-secondary">{{ animal.get_estado_display }}</span>
+        <span class="badge {{ animal|color_badge }}">{{ animal.get_estado_display }}</span>
         {% if animal.esterilizado %}<span class="badge bg-success">Esterilizado</span>{% endif %}
       </p>
       <ul class="list-unstyled">
