@@ -212,7 +212,7 @@ a {
 	object-fit: cover;
 }
 
-@media (width <= 767.98px) {
+@media (width <= 575.98px) {
 	#carousel-caso .carousel-item img {
 		height: 260px;
 	}
