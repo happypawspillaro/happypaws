@@ -1,0 +1,79 @@
+{% comment %}
+Social Sharing Component
+
+Required:
+    share_url       Absolute URL of the current page.
+
+Optional:
+    share_compact   Display icons only.
+    share_label     Component heading.
+{% endcomment %}
+{% with url=share_url|default:request.build_absolute_uri %}
+  <div class="social-share" data-social-share data-share-url="{{ url }}">
+    {% if not share_compact %}
+      <div class="social-share__header mb-2">
+        <span class="fw-semibold">{{ share_label|default:"Compartir" }}</span>
+      </div>
+    {% endif %}
+    <div class="social-share_buttons">
+      {# WhatsApp #}
+      <a class="btn btn-success social-share_button"
+         href="https://wa.me/?text={{ url|urlencode }}"
+         target="_blank"
+         rel="noopener noreferrer"
+         aria-label="Compartir por WhatsApp">
+        <i class="bi bi-whatsapp" aria-hidden="true"></i>
+        {% if not share_compact %}
+          <span>WhatsApp</span>
+        {% endif %}
+      </a>
+      {# Facebook #}
+      <a class="btn btn-facebook social-share_button"
+         href="https://www.facebook.com/sharer/sharer.php?u={{ url|urlencode }}"
+         target="_blank"
+         rel="noopener noreferrer"
+         aria-label="Compartir en Facebook">
+        <i class="bi bi-facebook" aria-hidden="true"></i>
+        {% if not share_compact %}
+          <span>Facebook</span>
+        {% endif %}
+      </a>
+      {# X #}
+      <a class="btn btn-dark social-share_button"
+         href="https://twitter.com/intent/tweet?url={{ url|urlencode }}"
+         target="_blank"
+         rel="noopener noreferrer"
+         aria-label="Compartir en X">
+        <i class="bi bi-twitter-x" aria-hidden="true"></i>
+        {% if not share_compact %}
+          <span>X</span>
+        {% endif %}
+      </a>
+      {# Telegram #}
+      <a class="btn btn-info text-white social-share_button"
+         href="https://t.me/share/url?url={{ url|urlencode }}"
+         target="_blank"
+         rel="noopener noreferrer"
+         aria-label="Compartir por Telegram">
+        <i class="bi bi-telegram" aria-hidden="true"></i>
+        {% if not share_compact %}
+          <span>Telegram</span>
+        {% endif %}
+      </a>
+      {# Copy URL #}
+      <button type="button"
+              class="btn btn-outline-secondary social-share_button"
+              data-share-copy
+              aria-label="Copiar enlace">
+        <i class="bi bi-link-45deg" aria-hidden="true"></i>
+        {% if not share_compact %}
+          <span>Copiar enlace</span>
+        {% endif %}
+      </button>
+    </div>
+    <div class="small text-body-secondary mt-2"
+         data-share-status
+         role="status"
+         aria-live="polite"></div>
+  </div>
+{% endwith %}
