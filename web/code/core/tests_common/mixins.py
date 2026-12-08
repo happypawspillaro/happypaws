@@ -27,7 +27,7 @@ class PaginacionTestMixin:
     """Mixin genérico para probar la paginación y su combinación con filtros en vistas de listas."""
 
     N_MAX_PAGINAS = 3
-    VIEWS = []
+    VIEWS = []  # Rellenado en las clases hijas
     model = None
     context_name = ""
     atributo_busqueda = "nombre"
@@ -116,3 +116,20 @@ class PaginacionTestMixin:
         self.assertEqual(len(res_p2.context[self.context_name]), N_MAXIMO_OBJETOS_POR_PAGINA)
         for i in range(3):
             self.assertNotContains(res_p2, f"{prefijo_nombre} NoMatch {i+1}")
+
+
+class BotonCompartirTestMixin:
+    """Mixin para probar la presencia del botón de compartir en las vistas de detalle."""
+
+    DETAIL_VIEW = ""  # Rellenado en las clases hijas
+    model = None
+
+    def test_boton_compartir_presente(self):
+        """Prueba que el componente de compartir y la acción de copiar se rendericen."""
+        instancia = self.model.objects.first()
+        response = self.client.get(reverse(self.DETAIL_VIEW, kwargs={"pk": instancia.pk}))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "data-social-share")
+        self.assertContains(response, "data-share-copy")
+        self.assertContains(response, "data-share-status")
