@@ -17,9 +17,9 @@ Optional:
             <span class="fw-semibold">{{ share_label|default:"Compartir" }}</span>
           </div>
         {% endif %}
-        <div class="social-share_buttons">
+        <div class="social-share-buttons">
           {# WhatsApp #}
-          <a class="btn btn-success social-share_button"
+          <a class="btn btn-success social-share-button"
              href="https://wa.me/?text={{ url|urlencode }}"
              target="_blank"
              rel="noopener noreferrer"
@@ -30,7 +30,7 @@ Optional:
             {% endif %}
           </a>
           {# Facebook #}
-          <a class="btn btn-facebook social-share_button"
+          <a class="btn btn-facebook social-share-button"
              href="https://www.facebook.com/sharer/sharer.php?u={{ url|urlencode }}"
              target="_blank"
              rel="noopener noreferrer"
@@ -41,7 +41,7 @@ Optional:
             {% endif %}
           </a>
           {# X #}
-          <a class="btn btn-dark social-share_button"
+          <a class="btn btn-dark social-share-button"
              href="https://twitter.com/intent/tweet?url={{ url|urlencode }}"
              target="_blank"
              rel="noopener noreferrer"
@@ -52,7 +52,7 @@ Optional:
             {% endif %}
           </a>
           {# Telegram #}
-          <a class="btn btn-info text-white social-share_button"
+          <a class="btn btn-info text-white social-share-button"
              href="https://t.me/share/url?url={{ url|urlencode }}"
              target="_blank"
              rel="noopener noreferrer"
@@ -64,7 +64,7 @@ Optional:
           </a>
           {# Copy URL #}
           <button type="button"
-                  class="btn btn-outline-secondary social-share_button"
+                  class="btn btn-outline-secondary social-share-button"
                   data-share-copy
                   aria-label="Copiar enlace">
             <i class="bi bi-link-45deg" aria-hidden="true"></i>

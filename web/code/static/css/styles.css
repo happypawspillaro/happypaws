@@ -389,14 +389,14 @@ a {
 	width: 100%;
 }
 
-.social-share_buttons {
+.social-share-buttons {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.5rem;
 }
 
-.social-share_button {
+.social-share-button {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -404,20 +404,20 @@ a {
 	white-space: nowrap;
 }
 
-.social-share_button:focus-visible {
+.social-share-button:focus-visible {
 	outline: 3px solid var(--hp-primary);
 	outline-offset: 3px;
 }
 
 /* Compact layout for phones: five equally sized, touch-friendly buttons. */
 @media (width <= 575.98px) {
-	.social-share_buttons {
+	.social-share-buttons {
 		display: grid;
 		grid-template-columns: repeat(5, minmax(0, 1fr));
 		gap: 0.4rem;
 	}
 
-	.social-share_button {
+	.social-share-button {
 		width: 100%;
 		min-width: 0;
 		min-height: 44px;
@@ -425,11 +425,11 @@ a {
 		gap: 0;
 	}
 
-	.social-share_button i {
+	.social-share-button i {
 		font-size: 1.2rem;
 	}
 
-	.social-share_button span {
+	.social-share-button span {
 		display: none;
 	}
 }
