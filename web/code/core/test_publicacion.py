@@ -4,7 +4,13 @@ from accounts.models import User
 from animals.models import EstadoAnimal
 from animals.tests import crear_animal
 from constants import DIAS_CONTACTO_VISIBLE
-from core.publicacion import HASHTAG_FUNDACION, MAX_HASHTAGS, negrita, texto_animal, texto_reporte
+from core.publicacion import (
+    HASHTAG_FUNDACION,
+    MAX_HASHTAGS,
+    negrita,
+    texto_animal,
+    texto_reporte,
+)
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
