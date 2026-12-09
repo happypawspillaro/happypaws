@@ -49,6 +49,7 @@
         <span class="badge {{ animal|color_badge }}">{{ animal.get_estado_display }}</span>
         {% if animal.esterilizado %}<span class="badge bg-success">Esterilizado</span>{% endif %}
       </p>
+      {% include "core/partials/social_share.html" with share_label="Compartir esta adopción" %}
       <ul class="list-unstyled">
         <li><strong>Especie:</strong> {{ animal.get_especie_display }}</li>
         <li><strong>Sexo:</strong> {{ animal.get_sexo_display }}</li>

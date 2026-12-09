@@ -2,7 +2,11 @@ from datetime import date, timedelta
 
 from accounts.models import User
 from constants import N_MAXIMO_OBJETOS_POR_PAGINA
-from core.tests_common.mixins import PaginacionTestMixin, UbicacionCompletaTestMixin
+from core.tests_common.mixins import (
+    BotonCompartirTestMixin,
+    PaginacionTestMixin,
+    UbicacionCompletaTestMixin,
+)
 from django.core import mail
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -53,8 +57,15 @@ def crear_reporte(**kwargs):
 
 class ReportTests(
     UbicacionCompletaTestMixin,
+    BotonCompartirTestMixin,
     TestCase,
 ):
+    DETAIL_VIEW = "reports:detail"
+    model = Report
+
+    def setUp(self):
+        crear_reporte()
+
     def crear_instancia(self, canton, parroquia, barrio) -> Report:
         return crear_reporte(tipo=TipoReporte.PERDIDO, barrio=barrio, parroquia=parroquia, canton=canton)
 
