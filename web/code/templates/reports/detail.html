@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load seo thumbnail %}
+{% load badges seo thumbnail %}
 {% block title %}{{ reporte.titulo_seo|con_marca }}{% endblock %}
 {% block seo %}
   {% include "includes/seo_meta.html" with titulo=reporte.titulo_seo|con_marca descripcion=reporte.descripcion imagen=reporte.fotos.first.imagen %}
@@ -46,7 +46,7 @@
           Pendiente de aprobación. Solo el staff puede verlo hasta que se publique.
         </div>
       {% endif %}
-      <span class="badge bg-primary">{{ reporte.get_tipo_display }}</span>
+      <span class="badge {{ reporte|color_badge }}">{{ reporte.get_tipo_display }}</span>
       {% if reporte.estado == "resuelto" %}<span class="badge bg-success">Resuelto</span>{% endif %}
       {% if reporte.especie %}<span class="badge bg-info text-dark">{{ reporte.get_especie_display }}</span>{% endif %}
       {% if reporte.callejero %}<span class="badge bg-warning text-dark">Posible callejero</span>{% endif %}

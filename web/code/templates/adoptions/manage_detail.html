@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load badges %}
 {% block title %}Solicitud · {{ solicitud.nombre_solicitante }}{% endblock %}
 {% block content %}
   <nav aria-label="breadcrumb">
@@ -66,7 +67,7 @@
       <div class="card shadow-sm">
         <div class="card-body">
           <h2 class="h5">Estado de la solicitud</h2>
-          <p>Estado actual: <span class="badge bg-secondary">{{ solicitud.get_estado_display }}</span></p>
+          <p>Estado actual: <span class="badge {{ solicitud|color_badge }}">{{ solicitud.get_estado_display }}</span></p>
           <form method="post"
                 action="{% url 'adoptions:update_status' solicitud.pk %}">
             {% csrf_token %}
