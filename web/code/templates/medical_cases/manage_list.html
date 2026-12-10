@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load humanize migas %}
+{% load badges humanize migas %}
 {% block title %}Gestión de casos médicos · Panel{% endblock %}
 {% block content %}
   {% migas "Casos médicos" %}
@@ -27,7 +27,7 @@
             <td>{{ caso.animal.nombre|default:"—" }}</td>
             <td>${{ caso.meta_monto|intcomma }}</td>
             <td>${{ caso.monto_recaudado|intcomma }} ({{ caso.progreso }}%)</td>
-            <td><span class="badge bg-secondary">{{ caso.get_estado_display }}</span></td>
+            <td><span class="badge {{ caso|color_badge }}">{{ caso.get_estado_display }}</span></td>
             <td class="text-end">
               <a href="{% url 'medical_cases:manage_detail' caso.pk %}"
                  class="btn btn-sm btn-outline-secondary">Gestionar</a>

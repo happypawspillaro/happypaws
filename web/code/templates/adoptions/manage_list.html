@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load migas %}
+{% load badges migas %}
 {% block title %}Solicitudes de adopción · Panel{% endblock %}
 {% block content %}
   {% migas "Solicitudes de adopción" %}
@@ -33,7 +33,7 @@
             <td>{{ s.nombre_solicitante }}</td>
             <td>{{ s.animal.nombre }}</td>
             <td>{{ s.telefono }}</td>
-            <td><span class="badge bg-secondary">{{ s.get_estado_display }}</span></td>
+            <td><span class="badge {{ s|color_badge }}">{{ s.get_estado_display }}</span></td>
             <td>{{ s.creado|date:"d/m/Y" }}</td>
             <td class="text-end">
               <a href="{% url 'adoptions:manage_detail' s.pk %}"

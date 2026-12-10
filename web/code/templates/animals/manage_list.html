@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load migas %}
+{% load badges migas %}
 {% block title %}Gestión de animales · Panel{% endblock %}
 {% block content %}
   {% migas "Gestión de animales" %}
@@ -38,7 +38,7 @@
             <td><a href="{% url 'animals:manage_detail' animal.pk %}">{{ animal.nombre }}</a></td>
             <td>{{ animal.get_especie_display }}</td>
             <td>{{ animal.get_sexo_display }}</td>
-            <td><span class="badge bg-secondary">{{ animal.get_estado_display }}</span></td>
+            <td><span class="badge {{ animal|color_badge }}">{{ animal.get_estado_display }}</span></td>
             <td>{% if animal.esterilizado %}Sí{% else %}No{% endif %}</td>
             <td>{{ animal.fecha_ingreso }}</td>
             <td class="text-end">
