@@ -1,6 +1,9 @@
 {% extends "base.html" %}
+{% load migas %}
 {% block title %}Eliminar {{ animal.nombre }} · Panel{% endblock %}
 {% block content %}
+  {% url 'animals:manage_detail' animal.pk as url_animal %}
+  {% migas "Gestión de animales" "animals:manage_list" animal.nombre url_animal "Eliminar" %}
   <div class="row justify-content-center">
     <div class="col-md-6">
       <div class="card shadow-sm border-danger">

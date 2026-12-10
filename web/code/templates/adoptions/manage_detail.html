@@ -1,13 +1,8 @@
 {% extends "base.html" %}
-{% load badges %}
+{% load badges migas %}
 {% block title %}Solicitud · {{ solicitud.nombre_solicitante }}{% endblock %}
 {% block content %}
-  <nav aria-label="breadcrumb">
-    <ol class="breadcrumb">
-      <li class="breadcrumb-item"><a href="{% url 'adoptions:manage_list' %}">Solicitudes</a></li>
-      <li class="breadcrumb-item active">{{ solicitud.nombre_solicitante }}</li>
-    </ol>
-  </nav>
+  {% migas "Solicitudes de adopción" "adoptions:manage_list" solicitud.nombre_solicitante %}
   <div class="row g-4">
     <div class="col-md-7">
       <div class="card shadow-sm mb-4">
