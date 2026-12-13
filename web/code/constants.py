@@ -10,6 +10,11 @@ MESES_FEATURED_COMUNITARIO = 6
 # reportes viejos (issue #34).
 DIAS_CONTACTO_VISIBLE = 30
 
+# Restringe la subida de imágenes a un tamaño máximo de 10 MiB, para evitar que se suban imágenes demasiado grandes.
+MAX_IMAGEN_BYTES = 10 * 1024 * 1024  # 10 MiB = 10,485,760 bytes
+# Añade un límite de un número máximo de fotos
+MAX_FOTOS = 5
+
 
 # Rutas archivos JSONs
 class JSONAssets(StrEnum):
