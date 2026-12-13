@@ -1,17 +1,18 @@
 from accounts.decorators import staff_required
-from constants import DIAS_CONTACTO_VISIBLE
+from constants import DIAS_CONTACTO_VISIBLE, MAX_FOTOS
 from core.publicacion import texto_reporte
 from django.contrib import messages
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+
 from happypaws.utils import obtener_paginador
 
-from .forms import CommentForm, ReportForm, SightingForm
+from .forms import CommentForm, ReportForm, ReportPhotoForm, SightingForm
 from .models import (
     EstadoReporte,
     Report,
     ReportComment,
-    ReportPhoto,
     ReportSighting,
     TipoReporte,
 )
@@ -72,14 +73,30 @@ def create(request):
     inicial = {"tipo": tipo} if tipo in TipoReporte.values else None
     form = ReportForm(request.POST or None, initial=inicial)
     if request.method == "POST" and form.is_valid():
-        reporte = form.save()
-        for imagen in request.FILES.getlist("fotos"):
-            ReportPhoto.objects.create(reporte=reporte, imagen=imagen)
-        messages.success(
-            request,
-            "¡Gracias por ayudar a la comunidad! Tu reporte está en proceso de " "verificación antes de publicarse.",
-        )
-        return redirect("reports:list")
+        fotos = request.FILES.getlist("fotos")
+        if len(fotos) > MAX_FOTOS:
+            messages.error(request, "Sólo puedes subir hasta %d fotos.", MAX_FOTOS)
+        # Validación inicial de las fotos
+        foto_forms = [ReportPhotoForm(files={"imagen": foto}) for foto in fotos]
+        if all(foto_form.is_valid() for foto_form in foto_forms):
+            # Agrupa las operaciones dentro del `with` como una sola operación en la DB
+            with transaction.atomic():
+                reporte = form.save()
+                for foto_form in foto_forms:
+                    foto = foto_form.save(commit=False)
+                    foto.reporte = reporte
+                    foto.save()
+            messages.success(
+                request,
+                "¡Gracias por ayudar a la comunidad! Tu reporte está en proceso de "
+                "verificación antes de publicarse.",
+            )
+            return redirect("reports:list")
+        # Muestra los errores individuales de las formas de las fotos
+        for foto_form in foto_forms:
+            for error_list in foto_form.errors.values():
+                for error in error_list:
+                    messages.error(request, error)
     return render(request, "reports/create.html", {"form": form})
 
 

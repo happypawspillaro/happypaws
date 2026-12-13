@@ -1,10 +1,10 @@
-from core.forms import BootstrapFormMixin, FechaInput
+from core.forms import BootstrapFormMixin, FechaInput, FotoFormMixin
 from django import forms
 
 from .models import Animal, AnimalPhoto, MedicalRecord
 
 
-class AnimalForm(BootstrapFormMixin, forms.ModelForm):
+class AnimalForm(BootstrapFormMixin, FotoFormMixin, forms.ModelForm):
     class Meta:
         model = Animal
         fields = [
@@ -34,7 +34,7 @@ class AnimalForm(BootstrapFormMixin, forms.ModelForm):
         }
 
 
-class AnimalPhotoForm(BootstrapFormMixin, forms.ModelForm):
+class AnimalPhotoForm(BootstrapFormMixin, FotoFormMixin, forms.ModelForm):
     class Meta:
         model = AnimalPhoto
         fields = ["imagen", "descripcion"]
