@@ -1,6 +1,12 @@
+import logging
+
+from constants import MAX_IMAGEN_BYTES
 from django import forms
+from django.core.exceptions import ValidationError
 from django.urls import reverse
 from django.utils.html import format_html
+
+logger = logging.getLogger(__name__)
 
 
 class FechaInput(forms.DateInput):
@@ -93,3 +99,32 @@ class ConsentimientoPrivacidadMixin:
             error_messages={"required": "Debes aceptar la política de privacidad para enviar tus datos."},
             widget=forms.CheckboxInput(attrs={"class": "form-check-input"}),
         )
+
+
+class FotoFormMixin:
+    max_image_size = MAX_IMAGEN_BYTES
+    imagen_field_names = ("imagen", "image", "foto", "fotos", "foto_principal")
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        for field_name in self.imagen_field_names:
+            uploaded_image = self.files.get(field_name) or cleaned_data.get(field_name)
+
+            if uploaded_image and uploaded_image.size > self.max_image_size:
+                logger.warning(
+                    "El tamaño de la imagen %d del campo %s supera el máximo límite permitido %d bytes, "
+                    "intenta de nuevo con otra imágen.",
+                    uploaded_image.size,
+                    field_name,
+                    self.max_image_size,
+                )
+                self.add_error(
+                    field_name,
+                    ValidationError(
+                        "El tamaño de la imágen a subir no debe exceder de 10 MiB.",
+                        code="max_image_size",
+                    ),
+                )
+
+        return cleaned_data
