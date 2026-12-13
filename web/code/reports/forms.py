@@ -4,7 +4,7 @@ from core.forms import (
     BootstrapFormMixin,
     ConsentimientoPrivacidadMixin,
     FechaInput,
-    FotoFormMixin,
+    PhotoFormMixin,
 )
 from django import forms
 from django.core.validators import EmailValidator
@@ -92,7 +92,7 @@ class ReportForm(ConsentimientoPrivacidadMixin, BootstrapFormMixin, forms.ModelF
         return validar_contacto(self.cleaned_data.get("contacto_reportante"))
 
 
-class ReportPhotoForm(FotoFormMixin, forms.ModelForm):
+class ReportPhotoForm(PhotoFormMixin, forms.ModelForm):
     class Meta:
         model = ReportPhoto
         fields = ["imagen"]

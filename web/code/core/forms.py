@@ -101,9 +101,9 @@ class ConsentimientoPrivacidadMixin:
         )
 
 
-class FotoFormMixin:
+class PhotoFormMixin:
     max_image_size = MAX_IMAGEN_BYTES
-    imagen_field_names = ("imagen", "image", "foto", "fotos", "foto_principal")
+    imagen_field_names = ("imagen", "image", "foto", "fotos", "foto_principal", "comprobante")
 
     def clean(self):
         cleaned_data = super().clean()
