@@ -82,7 +82,7 @@
           </tbody>
         </table>
       </div>
-      <div class="card shadow-sm">
+      <div class="card shadow-sm" id="add-donation">
         <div class="card-body">
           <h3 class="h6">Registrar donación</h3>
           <form method="post"
@@ -105,7 +105,7 @@
       {% empty %}
         <p class="text-muted">Sin avances.</p>
       {% endfor %}
-      <div class="card shadow-sm">
+      <div class="card shadow-sm" id="add-update">
         <div class="card-body">
           <h3 class="h6">Publicar avance</h3>
           <form method="post"
@@ -146,7 +146,7 @@
       {% else %}
         <p class="text-muted">Sin fotos en la galería.</p>
       {% endif %}
-      <div class="card shadow-sm">
+      <div class="card shadow-sm" id="add-photo">
         <div class="card-body">
           <h3 class="h6">Añadir foto</h3>
           <form method="post"
@@ -200,7 +200,7 @@
           </tbody>
         </table>
       </div>
-      <div class="card shadow-sm">
+      <div class="card shadow-sm" id="add-expense">
         <div class="card-body">
           <h3 class="h6">Registrar egreso</h3>
           <form method="post"
@@ -214,4 +214,19 @@
       </div>
     </div>
   </div>
+  {% comment %}
+  Pequeño script de JS para mover el cursor de la `invalid_card_id` cuando falla una forma. 
+  Usado en el view de medical_cases
+  {% endcomment %}
+  {% if invalid_card_id %}
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        const target = document.getElementById("{{ invalid_card_id|escapejs }}");
+        if (target) {
+          target.scrollIntoView({ behavior: "smooth", block: "start" });
+          target.focus({ preventScroll: true });
+        }
+      });
+    </script>
+  {% endif %}
 {% endblock %}

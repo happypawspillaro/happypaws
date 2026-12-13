@@ -2,6 +2,7 @@ from itertools import groupby
 
 from accounts.decorators import staff_required
 from django.contrib import messages
+from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import (
@@ -13,6 +14,40 @@ from .forms import (
     StaffDonationForm,
 )
 from .models import EstadoCaso, MedicalCase
+
+
+def get_manage_detail_context(caso: MedicalCase, **forms) -> dict:
+    """Función ayudante para obtener el contexto con formas opcionales"""
+    return {
+        "caso": caso,
+        "donation_form": forms.get("donation_form") or StaffDonationForm(),
+        "update_form": forms.get("update_form") or CaseUpdateForm(),
+        "photo_form": forms.get("photo_form") or CasePhotoForm(),
+        "expense_form": forms.get("expense_form") or ExpenseForm(),
+    }
+
+
+def render_manage_detail(
+    request: HttpRequest, caso: MedicalCase, *, invalid_card_id: str = None, **forms
+) -> HttpResponse:
+    """Renderiza la plantilla principalmente en
+
+    Args:
+        request : La petición de Django
+        caso (MedicalCase): _description_
+        invalid_card_id (str, optional): _description_. Defaults to None.
+
+    Returns:
+        _type_: _description_
+    """
+    context = get_manage_detail_context(caso, **forms)
+    context["invalid_card_id"] = invalid_card_id
+
+    return render(
+        request,
+        "medical_cases/manage_detail.html",
+        context,
+    )
 
 
 def case_list(request):
@@ -85,29 +120,30 @@ def manage_detail(request, pk):
     return render(
         request,
         "medical_cases/manage_detail.html",
-        {
-            "caso": caso,
-            "donation_form": StaffDonationForm(),
-            "update_form": CaseUpdateForm(),
-            "photo_form": CasePhotoForm(),
-            "expense_form": ExpenseForm(),
-        },
+        get_manage_detail_context(caso),
     )
 
 
 @staff_required
 def add_donation(request, pk):
     caso = get_object_or_404(MedicalCase, pk=pk)
-    if request.method == "POST":
-        form = StaffDonationForm(request.POST, request.FILES)
-        if form.is_valid():
-            donacion = form.save(commit=False)
-            donacion.caso = caso
-            donacion.save()
-            messages.success(request, "Donación registrada.")
-        else:
-            messages.error(request, "No se pudo registrar la donación.")
-    return redirect("medical_cases:manage_detail", pk=pk)
+    if request.method != "POST":
+        return redirect("medical_cases:manage_detail", pk=pk)
+    form = StaffDonationForm(request.POST, request.FILES)
+    if form.is_valid():
+        donacion = form.save(commit=False)
+        donacion.caso = caso
+        donacion.save()
+        messages.success(request, "Donación registrada.")
+        return redirect("medical_cases:manage_detail", pk=pk)
+
+    messages.error(request, "No se pudo registrar la donación.")
+    return render_manage_detail(
+        request,
+        caso,
+        invalid_card_id="add-donation",
+        donation_form=form,
+    )
 
 
 @staff_required
@@ -125,31 +161,45 @@ def verify_donation(request, pk, donation_pk):
 @staff_required
 def add_update(request, pk):
     caso = get_object_or_404(MedicalCase, pk=pk)
-    if request.method == "POST":
-        form = CaseUpdateForm(request.POST, request.FILES)
-        if form.is_valid():
-            avance = form.save(commit=False)
-            avance.caso = caso
-            avance.save()
-            messages.success(request, "Avance publicado.")
-        else:
-            messages.error(request, "No se pudo publicar el avance.")
-    return redirect("medical_cases:manage_detail", pk=pk)
+    if request.method != "POST":
+        return redirect("medical_cases:manage_detail", pk=pk)
+    form = CaseUpdateForm(request.POST, request.FILES)
+    if form.is_valid():
+        avance = form.save(commit=False)
+        avance.caso = caso
+        avance.save()
+        messages.success(request, "Avance publicado.")
+        return redirect("medical_cases:manage_detail", pk=pk)
+
+    messages.error(request, "No se pudo publicar el avance.")
+    return render_manage_detail(
+        request,
+        caso,
+        invalid_card_id="add-update",
+        update_form=form,
+    )
 
 
 @staff_required
 def add_photo(request, pk):
     caso = get_object_or_404(MedicalCase, pk=pk)
-    if request.method == "POST":
-        form = CasePhotoForm(request.POST, request.FILES)
-        if form.is_valid():
-            foto = form.save(commit=False)
-            foto.caso = caso
-            foto.save()
-            messages.success(request, "Foto añadida a la galería.")
-        else:
-            messages.error(request, "No se pudo añadir la foto.")
-    return redirect("medical_cases:manage_detail", pk=pk)
+    if request.method != "POST":
+        return redirect("medical_cases:manage_detail", pk=pk)
+    form = CasePhotoForm(request.POST, request.FILES)
+    if form.is_valid():
+        foto = form.save(commit=False)
+        foto.caso = caso
+        foto.save()
+        messages.success(request, "Foto añadida a la galería.")
+        return redirect("medical_cases:manage_detail", pk=pk)
+
+    messages.error(request, "No se pudo añadir la foto.")
+    return render_manage_detail(
+        request,
+        caso,
+        invalid_card_id="add-photo",
+        photo_form=form,
+    )
 
 
 @staff_required
@@ -165,16 +215,23 @@ def delete_photo(request, pk, photo_pk):
 @staff_required
 def add_expense(request, pk):
     caso = get_object_or_404(MedicalCase, pk=pk)
-    if request.method == "POST":
-        form = ExpenseForm(request.POST, request.FILES)
-        if form.is_valid():
-            egreso = form.save(commit=False)
-            egreso.caso = caso
-            egreso.save()
-            messages.success(request, "Egreso registrado.")
-        else:
-            messages.error(request, "No se pudo registrar el egreso.")
-    return redirect("medical_cases:manage_detail", pk=pk)
+    if request.method != "POST":
+        return redirect("medical_cases:manage_detail", pk=pk)
+    form = ExpenseForm(request.POST, request.FILES)
+    if form.is_valid():
+        egreso = form.save(commit=False)
+        egreso.caso = caso
+        egreso.save()
+        messages.success(request, "Egreso registrado.")
+        return redirect("medical_cases:manage_detail", pk=pk)
+
+    messages.error(request, "No se pudo registrar el egreso.")
+    return render_manage_detail(
+        request,
+        caso,
+        invalid_card_id="add-expense",
+        expense_form=form,
+    )
 
 
 @staff_required
