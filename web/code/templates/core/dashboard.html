@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load humanize %}
+{% load badges humanize %}
 {% block title %}Panel · Happy Paws Píllaro{% endblock %}
 {% block content %}
   <h1 class="h3 mb-4">Panel administrativo</h1>
@@ -106,7 +106,7 @@
               <li class="list-group-item px-0">
                 <a href="{% url 'adoptions:manage_detail' s.pk %}">{{ s.nombre_solicitante }}</a>
                 → {{ s.animal.nombre }}
-                <span class="badge bg-secondary float-end">{{ s.get_estado_display }}</span>
+                <span class="badge {{ s|color_badge }} float-end">{{ s.get_estado_display }}</span>
               </li>
             {% empty %}
               <li class="list-group-item px-0 text-muted">Sin solicitudes.</li>
@@ -123,7 +123,7 @@
             {% for r in ultimos_reportes %}
               <li class="list-group-item px-0">
                 <a href="{% url 'reports:detail' r.pk %}">{{ r.titulo }}</a>
-                <span class="badge bg-secondary float-end">{{ r.get_tipo_display }}</span>
+                <span class="badge {{ r|color_badge }} float-end">{{ r.get_tipo_display }}</span>
               </li>
             {% empty %}
               <li class="list-group-item px-0 text-muted">Sin reportes.</li>

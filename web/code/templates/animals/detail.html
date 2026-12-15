@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load seo thumbnail %}
+{% load badges seo thumbnail %}
 {% block title %}{{ animal.titulo_seo|con_marca }}{% endblock %}
 {% block seo %}
   {% include "includes/seo_meta.html" with titulo=animal.titulo_seo|con_marca descripcion=animal.descripcion imagen=animal.foto_principal %}
@@ -46,7 +46,7 @@
     <div class="col-md-6">
       <h1 class="h3">{{ animal.titulo_seo }}</h1>
       <p>
-        <span class="badge bg-secondary">{{ animal.get_estado_display }}</span>
+        <span class="badge {{ animal|color_badge }}">{{ animal.get_estado_display }}</span>
         {% if animal.esterilizado %}<span class="badge bg-success">Esterilizado</span>{% endif %}
       </p>
       <ul class="list-unstyled">
@@ -68,6 +68,12 @@
         </a>
       {% else %}
         <div class="alert alert-warning mb-0">Este animal no está disponible para adopción en este momento.</div>
+      {% endif %}
+      {% if user.is_staff %}
+        <div class="mt-3">
+          <a href="{% url 'animals:publicacion' animal.pk %}"
+             class="btn btn-outline-primary btn-sm"><i class="bi bi-megaphone" aria-hidden="true"></i> Generar publicación</a>
+        </div>
       {% endif %}
     </div>
   </div>
