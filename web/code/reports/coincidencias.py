@@ -8,11 +8,11 @@ import logging
 import math
 import re
 import time
-import unicodedata
 from dataclasses import dataclass
 from datetime import timedelta
 
 from constants import Sexo
+from happypaws.utils import quitar_tildes
 
 from .models import EstadoReporte, Report, TipoReporte
 
@@ -93,8 +93,7 @@ class Coincidencia:
 
 def _normalizar(texto: str | None) -> str:
     """Minúsculas, sin tildes y sin las letras decorativas de redes sociales."""
-    texto = unicodedata.normalize("NFKD", texto or "")
-    return "".join(c for c in texto if not unicodedata.combining(c)).casefold().strip()
+    return quitar_tildes(texto or "").casefold().strip()
 
 
 def obtener_rasgos(reporte: Report) -> set[str]:
@@ -119,9 +118,7 @@ def _puntos_fecha(dias: int) -> tuple[int, str]:
     motivo = "el mismo día"
     if dias > 0:
         motivo = f"{dias} día{'' if dias == 1 else 's'} de diferencia"
-    if dias >= DIAS_MAXIMOS:
-        return 0, motivo
-    puntos = PUNTOS_FECHA_MAXIMOS * (1 - math.exp(-DECAIMIENTO_FECHA * (DIAS_MAXIMOS - dias)))
+    puntos = max(PUNTOS_FECHA_MAXIMOS * (1 - math.exp(-DECAIMIENTO_FECHA * (DIAS_MAXIMOS - dias))), 0)
     return round(puntos), motivo
 
 
