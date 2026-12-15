@@ -2,7 +2,7 @@
 {% load migas %}
 {% block title %}{{ titulo }} · Panel{% endblock %}
 {% block content %}
-  {% migas "Gestión de animales" "animals:manage_list" titulo %}
+  {% migas_panel "Gestión de animales" "animals:manage_list" titulo %}
   <div class="row justify-content-center">
     <div class="col-lg-8">
       <h1 class="h3 mb-4">{{ titulo }}</h1>

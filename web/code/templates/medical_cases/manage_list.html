@@ -2,7 +2,7 @@
 {% load badges humanize migas %}
 {% block title %}Gestión de casos médicos · Panel{% endblock %}
 {% block content %}
-  {% migas "Casos médicos" %}
+  {% migas_panel "Casos médicos" %}
   <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3 mb-0">Casos médicos</h1>
     <a href="{% url 'medical_cases:manage_create' %}"

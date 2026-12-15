@@ -1,14 +1,12 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static migas %}
 {% block title %}Publicación · {{ objeto }} · Panel{% endblock %}
 {% block seo %}
   <meta name="robots" content="noindex, nofollow">
 {% endblock %}
 {% block content %}
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h1 class="h3 mb-0">Publicación para redes</h1>
-    <a href="{{ volver }}" class="btn btn-outline-secondary btn-sm">Volver</a>
-  </div>
+  {% migas_panel seccion seccion_url objeto volver "Publicación" %}
+  <h1 class="h3 mb-3">Publicación para redes</h1>
   <p class="text-muted">
     Texto listo para Facebook e Instagram. Puedes editarlo aquí antes de copiarlo; los cambios no se guardan.
     En TikTok y YouTube también sirve: ahí el título va aparte y sin negrillas, cópialo del primer campo.
