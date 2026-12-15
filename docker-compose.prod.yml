@@ -33,7 +33,7 @@ services:
   secrets:
    - postgres_password
  postgres:
-  image: postgres:18
+  image: postgres:19
   restart: always
   volumes:
    - postgres_data:/var/lib/postgresql
