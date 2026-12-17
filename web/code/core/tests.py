@@ -14,8 +14,9 @@ from core.management.commands.seed_demo import normalizar_contacto
 from core.templatetags.whatsapp_filters import whatsapp_link
 from core.views import listar_canton_parroquia, obtener_barrios
 from django.template.loader import render_to_string
-from django.test import RequestFactory, TestCase, override_settings
+from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
+from happypaws.utils import quitar_tildes
 from medical_cases.models import MedicalCase
 from reports.models import Report, TipoReporte
 
@@ -489,3 +490,8 @@ class VistasLocacionesTests(TestCase):
             data = obtener_diccionario_json("data/locaciones.json")
             # Verifica que hay un dato vacío y sin generar excepciones
             self.assertEqual(data, {})
+
+
+class QuitarTildesTests(SimpleTestCase):
+    def test_tildes_dieresis_y_letras_decorativas(self):
+        self.assertEqual(quitar_tildes("Pingüino Ñaño 𝗺𝗮𝗻𝗰𝗵𝗮"), "Pinguino Nano mancha")
