@@ -348,11 +348,11 @@ class MedicalCaseViewsTests(TestCase):
 
     def test_manage_update_actualiza_el_caso_y_representa_formulario_invalido(self):
         url = reverse("medical_cases:manage_update", args=[self.caso.pk])
-        self.assertEqual(self.client.get(url).context["titulo"], "Editar: Caso de vistas")
+        self.assertEqual(self.client.get(url).context["titulo"], "Editar: Caso de Firulais")
 
         respuesta_invalida = self.client.post(url, {"titulo": "", "descripcion": "", "meta_monto": ""})
         self.assertEqual(respuesta_invalida.status_code, 200)
-        self.assertEqual(respuesta_invalida.context["form"].instance.titulo, "Caso de vistas")
+        self.assertEqual(respuesta_invalida.context["form"].instance.titulo, "Caso de Firulais")
 
         respuesta_valida = self.client.post(
             url,
