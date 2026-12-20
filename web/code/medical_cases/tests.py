@@ -5,12 +5,43 @@ from decimal import Decimal
 from io import BytesIO
 
 from accounts.models import User
+from core.tests_common.mixins import TamanoMaximoImagenesMixin
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
 
+from .forms import (
+    CasePhotoForm,
+    CaseUpdateForm,
+    ExpenseForm,
+    PublicDonationForm,
+    StaffDonationForm,
+)
 from .models import CasePhoto, CategoriaEgreso, Donation, Expense, MedicalCase
+
+
+class MedicalImageSizeTests(TamanoMaximoImagenesMixin, TestCase):
+    FORM_CASES = (
+        (
+            PublicDonationForm,
+            "comprobante",
+            {"monto": "10.00", "fecha": date.today().isoformat(), "acepta_privacidad": True},
+        ),
+        (StaffDonationForm, "comprobante", {"monto": "10.00", "fecha": date.today().isoformat()}),
+        (CaseUpdateForm, "foto", {"fecha": date.today().isoformat(), "texto": "Avance de prueba"}),
+        (CasePhotoForm, "imagen", {"descripcion": "Foto de prueba"}),
+        (
+            ExpenseForm,
+            "comprobante",
+            {
+                "categoria": CategoriaEgreso.MEDICINA,
+                "descripcion": "Comprobante de prueba",
+                "monto": "10.00",
+                "fecha": date.today().isoformat(),
+            },
+        ),
+    )
 
 
 class MedicalCaseTests(TestCase):

@@ -1,14 +1,20 @@
+import shutil
+import tempfile
 from datetime import date, timedelta
 
 from accounts.models import User
-from constants import N_MAXIMO_OBJETOS_POR_PAGINA
-from core.tests_common.mixins import PaginacionTestMixin, UbicacionCompletaTestMixin
+from constants import MAX_FOTOS, N_MAXIMO_OBJETOS_POR_PAGINA
+from core.tests_common.mixins import (
+    PaginacionTestMixin,
+    TamanoMaximoImagenesMixin,
+    UbicacionCompletaTestMixin,
+)
 from django.core import mail
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from .forms import ReportForm, SightingForm
+from .forms import ReportForm, ReportPhotoForm, SightingForm
 from .models import (
     Report,
     ReportComment,
@@ -57,6 +63,44 @@ class ReportTests(
 ):
     def crear_instancia(self, canton, parroquia, barrio) -> Report:
         return crear_reporte(tipo=TipoReporte.PERDIDO, barrio=barrio, parroquia=parroquia, canton=canton)
+
+
+class ReportPhotoSizeTests(TamanoMaximoImagenesMixin, TestCase):
+    FORM_CASES = ((ReportPhotoForm, "imagen", {}),)
+
+    def setUp(self):
+        self.media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.media, ignore_errors=True)
+        media_settings = override_settings(MEDIA_ROOT=self.media)
+        media_settings.enable()
+        self.addCleanup(media_settings.disable)
+
+    def test_permite_hasta_el_maximo_de_fotos(self):
+        fotos = [self.crear_imagen_simulada(1024) for _ in range(MAX_FOTOS)]
+        datos = _datos_reporte_validos()
+        datos["fotos"] = fotos
+        respuesta = self.client.post(
+            reverse("reports:create"),
+            datos,
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+        reporte = Report.objects.get(titulo="Se perdió Toby")
+        self.assertEqual(reporte.fotos.count(), MAX_FOTOS)
+
+    def test_exceder_maximo_muestra_alerta_y_no_guarda_reporte(self):
+        fotos = [self.crear_imagen_simulada(1024) for _ in range(MAX_FOTOS + 1)]
+        datos = _datos_reporte_validos()
+        datos["fotos"] = fotos
+        respuesta = self.client.post(
+            reverse("reports:create"),
+            datos,
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, f"Sólo puedes subir hasta {MAX_FOTOS} fotos.")
+        self.assertContains(respuesta, 'role="alert"')
+        self.assertFalse(Report.objects.exists())
 
 
 class CommentTests(TestCase):

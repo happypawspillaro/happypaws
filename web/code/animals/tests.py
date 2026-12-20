@@ -2,10 +2,15 @@ from datetime import date, timedelta
 
 from accounts.models import User
 from constants import N_MAXIMO_OBJETOS_POR_PAGINA
-from core.tests_common.mixins import PaginacionTestMixin, UbicacionCompletaTestMixin
+from core.tests_common.mixins import (
+    PaginacionTestMixin,
+    TamanoMaximoImagenesMixin,
+    UbicacionCompletaTestMixin,
+)
 from django.test import TestCase
 from django.urls import reverse
 
+from .forms import AnimalForm, AnimalPhotoForm
 from .models import Animal, Especie, EstadoAnimal, Sexo, Tamano
 
 
@@ -26,6 +31,28 @@ def crear_animal(**kwargs):
 class AnimalTests(UbicacionCompletaTestMixin, TestCase):
     def crear_instancia(self, canton, parroquia, barrio) -> Animal:
         return crear_animal(barrio=barrio, parroquia=parroquia, canton=canton)
+
+
+class AnimalImageSizeTests(TamanoMaximoImagenesMixin, TestCase):
+    FORM_CASES = (
+        (
+            AnimalForm,
+            "foto_principal",
+            {
+                "nombre": "Firulais",
+                "especie": Especie.PERRO,
+                "sexo": Sexo.MACHO,
+                "tamano": Tamano.MEDIANO,
+                "descripcion": "Perro de prueba",
+                "estado": EstadoAnimal.EN_ADOPCION,
+                "origen": "rescatado",
+                "canton": "PI",
+                "parroquia": "LM",
+                "fecha_ingreso": date.today().isoformat(),
+            },
+        ),
+        (AnimalPhotoForm, "imagen", {"descripcion": "Foto de prueba"}),
+    )
 
 
 class AnimalModelTests(TestCase):

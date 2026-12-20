@@ -1,4 +1,5 @@
-from constants import N_MAXIMO_OBJETOS_POR_PAGINA
+from constants import MAX_IMAGEN_BYTES, N_MAXIMO_OBJETOS_POR_PAGINA
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
 
@@ -116,3 +117,58 @@ class PaginacionTestMixin:
         self.assertEqual(len(res_p2.context[self.context_name]), N_MAXIMO_OBJETOS_POR_PAGINA)
         for i in range(3):
             self.assertNotContains(res_p2, f"{prefijo_nombre} NoMatch {i+1}")
+
+
+class TamanoMaximoImagenesMixin:
+    """Comprueba el límite de tamaño en todos los formularios configurados."""
+
+    FORM_CASES = ()
+
+    def crear_imagen_simulada(self, tamano_bytes):
+        """Crea un JPEG válido del tamaño solicitado, rellenándolo con segmentos APP."""
+        from io import BytesIO
+
+        from PIL import Image
+
+        buffer = BytesIO()
+        Image.new("RGB", (1, 1)).save(buffer, format="JPEG")
+        jpeg = buffer.getvalue()
+        bytes_por_agregar = tamano_bytes - len(jpeg)
+        if bytes_por_agregar < 0:
+            raise ValueError("El tamaño solicitado es menor al de un JPEG válido.")
+
+        tamanos_segmentos = []
+        if bytes_por_agregar:
+            cantidad_segmentos = (bytes_por_agregar + 65536) // 65537
+            tamanos_segmentos = [bytes_por_agregar // cantidad_segmentos] * cantidad_segmentos
+            for indice in range(bytes_por_agregar % cantidad_segmentos):
+                tamanos_segmentos[indice] += 1
+        segmentos = [
+            b"\xff\xe0" + (tamano_segmento - 2).to_bytes(2, "big") + (b"\x00" * (tamano_segmento - 4))
+            for tamano_segmento in tamanos_segmentos
+        ]
+
+        imagen_bytes = jpeg[:2] + b"".join(segmentos) + jpeg[2:]
+        if len(imagen_bytes) != tamano_bytes:
+            raise AssertionError("El archivo simulado no tiene el tamaño solicitado.")
+        return SimpleUploadedFile("imagen_simulada.jpg", imagen_bytes, content_type="image/jpeg")
+
+    def test_subida_imagen_hasta_el_limite(self):
+        for form_class, field_name, data in self.FORM_CASES:
+            with self.subTest(form=form_class.__name__):
+                form = form_class(
+                    data=data,
+                    files={field_name: self.crear_imagen_simulada(MAX_IMAGEN_BYTES)},
+                )
+                self.assertTrue(form.is_valid(), form.errors)
+
+    def test_subida_imagen_superior_al_limite(self):
+        mensaje = "El tamaño de la imágen a subir no debe exceder de 10 MiB."
+        for form_class, field_name, data in self.FORM_CASES:
+            with self.subTest(form=form_class.__name__):
+                form = form_class(
+                    data=data,
+                    files={field_name: self.crear_imagen_simulada(MAX_IMAGEN_BYTES + 1)},
+                )
+                self.assertFalse(form.is_valid())
+                self.assertIn(mensaje, form.errors[field_name])

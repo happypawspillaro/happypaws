@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+
 from happypaws.utils import obtener_paginador
 
 from .forms import CommentForm, ReportForm, ReportPhotoForm, SightingForm
@@ -74,7 +75,8 @@ def create(request):
     if request.method == "POST" and form.is_valid():
         fotos = request.FILES.getlist("fotos")
         if len(fotos) > MAX_FOTOS:
-            messages.error(request, "Sólo puedes subir hasta %d fotos.", MAX_FOTOS)
+            messages.error(request, f"Sólo puedes subir hasta {MAX_FOTOS} fotos.")
+            return render(request, "reports/create.html", {"form": form})
         # Validación inicial de las fotos
         foto_forms = [ReportPhotoForm(files={"imagen": foto}) for foto in fotos]
         if all(foto_form.is_valid() for foto_form in foto_forms):
