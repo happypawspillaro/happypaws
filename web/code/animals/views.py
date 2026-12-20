@@ -140,6 +140,8 @@ def publicacion(request, pk):
             "objeto": animal,
             "publicacion": texto_animal(animal, url),
             "fotos": fotos,
+            "seccion": "Gestión de animales",
+            "seccion_url": "animals:manage_list",
             "volver": reverse("animals:manage_detail", args=[animal.pk]),
         },
     )

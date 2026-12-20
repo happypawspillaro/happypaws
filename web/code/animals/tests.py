@@ -3,6 +3,7 @@ from datetime import date, timedelta
 from accounts.models import User
 from constants import N_MAXIMO_OBJETOS_POR_PAGINA
 from core.tests_common.mixins import (
+    BotonCompartirTestMixin,
     PaginacionTestMixin,
     TamanoMaximoImagenesMixin,
     UbicacionCompletaTestMixin,
@@ -28,7 +29,13 @@ def crear_animal(**kwargs):
     return Animal.objects.create(**defaults)
 
 
-class AnimalTests(UbicacionCompletaTestMixin, TestCase):
+class AnimalTests(UbicacionCompletaTestMixin, BotonCompartirTestMixin, TestCase):
+    DETAIL_VIEW = "animals:detail"
+    model = Animal
+
+    def setUp(self):
+        self.animal = crear_animal()
+
     def crear_instancia(self, canton, parroquia, barrio) -> Animal:
         return crear_animal(barrio=barrio, parroquia=parroquia, canton=canton)
 

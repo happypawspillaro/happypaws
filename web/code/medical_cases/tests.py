@@ -5,7 +5,7 @@ from decimal import Decimal
 from io import BytesIO
 
 from accounts.models import User
-from core.tests_common.mixins import TamanoMaximoImagenesMixin
+from core.tests_common.mixins import BotonCompartirTestMixin, TamanoMaximoImagenesMixin
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -53,7 +53,10 @@ class MedicalImageSizeTests(TamanoMaximoImagenesMixin, TestCase):
     )
 
 
-class MedicalCaseTests(TestCase):
+class MedicalCaseTests(BotonCompartirTestMixin, TestCase):
+    DETAIL_VIEW = "medical_cases:detail"
+    model = MedicalCase
+
     def setUp(self):
         self.caso = MedicalCase.objects.create(
             titulo="Caso de prueba",
