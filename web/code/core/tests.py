@@ -4,6 +4,7 @@ import os
 import tempfile
 import time
 from datetime import date
+from io import BytesIO
 from pathlib import Path
 from unittest.mock import patch
 
@@ -12,14 +13,39 @@ from animals.models import Animal, Especie, EstadoAnimal, Sexo, Tamano
 from core.cache import _cargar_archivo_cached, obtener_diccionario_json
 from core.management.commands.seed_demo import normalizar_contacto
 from core.templatetags.whatsapp_filters import whatsapp_link
+from core.tests_common.mixins import (
+    TamanoMaximoImagenesMixin,
+    UbicacionCompletaTestMixin,
+)
 from core.views import listar_canton_parroquia, obtener_barrios
 from django.template.loader import render_to_string
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 from medical_cases.models import MedicalCase
+from PIL import Image
 from reports.models import Report, TipoReporte
 
 logger = logging.getLogger(__name__)
+
+
+class TestsMixinsCompartidos(TestCase):
+    def test_mixin_ubicacion_exige_implementar_crear_instancia(self):
+        mixin = UbicacionCompletaTestMixin()
+
+        with self.assertRaisesRegex(NotImplementedError, "crear_instancia"):
+            mixin.crear_instancia(None, None, None)
+
+    def test_creador_de_imagen_acepta_el_tamano_base_del_jpeg(self):
+        buffer = BytesIO()
+        Image.new("RGB", (1, 1)).save(buffer, format="JPEG")
+
+        imagen = TamanoMaximoImagenesMixin().crear_imagen_simulada(len(buffer.getvalue()))
+
+        self.assertEqual(imagen.size, len(buffer.getvalue()))
+
+    def test_creador_de_imagen_rechaza_un_tamano_menor_al_jpeg(self):
+        with self.assertRaisesRegex(ValueError, "menor al de un JPEG válido"):
+            TamanoMaximoImagenesMixin().crear_imagen_simulada(0)
 
 
 class HomeViewTests(TestCase):
