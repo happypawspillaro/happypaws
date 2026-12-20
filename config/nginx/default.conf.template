@@ -12,7 +12,8 @@ server{
     ssl_certificate     /home/happypaws/code/ssl/happypaws.crt;
     ssl_certificate_key /home/happypaws/code/ssl/happypaws.key;
     server_name         ${APP_URL};
-    client_max_body_size 50M;
+    # Máximo se permite subir hasta 3 imagenes de 10 MiB(con 2MiB de margen)
+    client_max_body_size 36M; 
     error_log   stderr warn;
     access_log /dev/stdout main;
     location / {
