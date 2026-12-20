@@ -2,7 +2,11 @@ from datetime import date, timedelta
 
 from accounts.models import User
 from constants import N_MAXIMO_OBJETOS_POR_PAGINA
-from core.tests_common.mixins import PaginacionTestMixin, UbicacionCompletaTestMixin
+from core.tests_common.mixins import (
+    BotonCompartirTestMixin,
+    PaginacionTestMixin,
+    UbicacionCompletaTestMixin,
+)
 from django.core import mail
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -53,8 +57,15 @@ def crear_reporte(**kwargs):
 
 class ReportTests(
     UbicacionCompletaTestMixin,
+    BotonCompartirTestMixin,
     TestCase,
 ):
+    DETAIL_VIEW = "reports:detail"
+    model = Report
+
+    def setUp(self):
+        crear_reporte()
+
     def crear_instancia(self, canton, parroquia, barrio) -> Report:
         return crear_reporte(tipo=TipoReporte.PERDIDO, barrio=barrio, parroquia=parroquia, canton=canton)
 
@@ -204,6 +215,13 @@ class ApprovalTests(TestCase):
         self.client.login(username="staff", password="x")
         resp = self.client.get(self.pendiente.get_absolute_url())
         self.assertEqual(resp.status_code, 200)
+
+    def test_staff_no_ve_botones_compatir_sin_aprobar_reporte(self):
+        User.objects.create_user(username="staff", password="x", is_staff=True)
+        self.client.login(username="staff", password="x")
+        resp = self.client.get(self.pendiente.get_absolute_url())
+        self.assertNotContains(resp, "Compartir este reporte")
+        self.assertNotContains(resp, "social-share-buttons")
 
     def test_aprobar_requiere_staff(self):
         resp = self.client.post(reverse("reports:toggle_approval", args=[self.pendiente.pk]))
