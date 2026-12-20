@@ -28,17 +28,19 @@ def get_manage_detail_context(caso: MedicalCase, **forms) -> dict:
 
 
 def render_manage_detail(
-    request: HttpRequest, caso: MedicalCase, *, invalid_card_id: str = None, **forms
+    request: HttpRequest, caso: MedicalCase, *, invalid_card_id: str | None = None, **forms
 ) -> HttpResponse:
-    """Renderiza la plantilla principalmente en
+    """Renderiza la plantilla de casos médicos. con el el contexto de detalle, con formas opcionales
+        y un ID de tarjeta inválido para mostrar errores.
 
     Args:
-        request : La petición de Django
-        caso (MedicalCase): _description_
-        invalid_card_id (str, optional): _description_. Defaults to None.
+        request (HttpRequest): _descripLa petición de Djangotion_
+        caso (MedicalCase):  Caso médico a renderizar
+        invalid_card_id (str | None, optional): El ID de la carta para mostrar el error. Defaults to None.
+        forms: Formas opcionales para incluir en el contexto. Defaults to {}.
 
     Returns:
-        _type_: _description_
+        HttpResponse: Respuesta HTTP con la plantilla renderizada.
     """
     context = get_manage_detail_context(caso, **forms)
     context["invalid_card_id"] = invalid_card_id
