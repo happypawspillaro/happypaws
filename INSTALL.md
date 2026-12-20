@@ -240,3 +240,38 @@ age --decrypt --identity respaldo.age happypaws-AAAAMMDD-HHMMSS.dump.age |
 ```
 
 `--clean` borra lo que hay en la base antes de restaurar. Haz un respaldo de lo actual antes de usarlo.
+
+## Bloquear bots con fail2ban
+
+nginx ya corta los pedidos de bots (444) y los que se pasan del límite (429) ([#105](https://github.com/happypawspillaro/happypaws/issues/105)). [fail2ban](https://github.com/fail2ban/fail2ban) bloquea por un tiempo las IPs que insisten, para que ni siquiera lleguen a nginx. Los archivos están en `config/fail2ban/`.
+
+1. Instala fail2ban en el VPS:
+
+   ```bash
+   sudo apt install fail2ban
+   ```
+
+2. Copia el filtro y el jail:
+
+   ```bash
+   sudo cp config/fail2ban/happypaws-nginx.conf /etc/fail2ban/filter.d/
+   sudo cp config/fail2ban/happypaws.local /etc/fail2ban/jail.d/
+   ```
+
+3. Prueba el filtro con el log real antes de activarlo. Debe mostrar coincidencias si hubo pedidos cortados:
+
+   ```bash
+   sudo fail2ban-regex "$(docker inspect --format '{{.LogPath}}' "$(docker compose -f docker-compose.yml -f docker-compose.prod.yml ps -q nginx)")" /etc/fail2ban/filter.d/happypaws-nginx.conf
+   ```
+
+4. Activa y revisa:
+
+   ```bash
+   sudo systemctl enable --now fail2ban
+   sudo fail2ban-client status happypaws-nginx
+   ```
+
+Para desbloquear una IP: `sudo fail2ban-client set happypaws-nginx unbanip <IP>`.
+
+El jail lee el log JSON que Docker guarda de cada contenedor, así que necesita el driver de log por defecto (`json-file`). Los bloqueos van en la cadena `DOCKER-USER` porque los puertos que publica Docker no pasan por `INPUT`.
+
