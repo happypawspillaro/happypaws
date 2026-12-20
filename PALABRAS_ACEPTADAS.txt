@@ -30,6 +30,7 @@ mis
 momento
 oficial
 oficial
+pares
 pase
 posible
 requiere

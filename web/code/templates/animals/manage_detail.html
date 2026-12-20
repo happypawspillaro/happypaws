@@ -1,11 +1,15 @@
 {% extends "base.html" %}
+{% load migas %}
 {% block title %}{{ animal.nombre }} · Panel{% endblock %}
 {% block content %}
+  {% migas_panel "Gestión de animales" "animals:manage_list" animal.nombre %}
   <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3 mb-0">{{ animal.nombre }}</h1>
     <div class="d-flex gap-2">
       <a href="{{ animal.get_absolute_url }}"
          class="btn btn-outline-secondary btn-sm">Ver ficha pública</a>
+      <a href="{% url 'animals:publicacion' animal.pk %}"
+         class="btn btn-outline-primary btn-sm"><i class="bi bi-megaphone" aria-hidden="true"></i> Generar publicación</a>
       <a href="{% url 'animals:manage_update' animal.pk %}"
          class="btn btn-primary btn-sm">Editar</a>
       <a href="{% url 'animals:manage_delete' animal.pk %}"
