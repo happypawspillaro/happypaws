@@ -167,6 +167,8 @@ def publicacion(request, pk):
             "objeto": reporte,
             "publicacion": texto_reporte(reporte, url),
             "fotos": [foto.imagen for foto in reporte.fotos.all()],
+            "seccion": "Gestión de reportes",
+            "seccion_url": "reports:manage_list",
             "volver": reporte.get_absolute_url(),
         },
     )
