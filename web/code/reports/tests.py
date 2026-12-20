@@ -338,16 +338,8 @@ class ApprovalTests(TestCase):
         self.assertEqual(resp.status_code, 404)
 
     def test_staff_ve_detalle_pendiente(self):
-        User.objects.create_user(username="staff", password="x", is_staff=True)
-        self.client.login(username="staff", password="x")
         resp = self.client.get(self.pendiente.get_absolute_url())
-        self.assertNotContains(resp, "Compartir este reporte")
-        self.assertNotContains(resp, "social-share-buttons")
-
-    def test_staff_no_ve_botones_compatir_sin_aprobar_reporte(self):
-        User.objects.create_user(username="staff", password="x", is_staff=True)
-        self.client.login(username="staff", password="x")
-        resp = self.client.get(self.pendiente.get_absolute_url())
+        self.assertEqual(resp.status_code, 200)
         self.assertNotContains(resp, "Compartir este reporte")
         self.assertNotContains(resp, "social-share-buttons")
 
