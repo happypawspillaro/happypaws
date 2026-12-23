@@ -107,7 +107,7 @@ class CommentForm(ConsentimientoPrivacidadMixin, HoneypotMixin, BootstrapFormMix
         }
 
 
-class SightingForm(ConsentimientoPrivacidadMixin, HoneypotMixin, BootstrapFormMixin, forms.ModelForm):
+class SightingForm(ConsentimientoPrivacidadMixin, HoneypotMixin, BootstrapFormMixin, PhotoFormMixin, forms.ModelForm):
     class Meta:
         model = ReportSighting
         fields = ["nombre", "contacto", "canton", "parroquia", "barrio", "fecha", "descripcion", "foto"]

@@ -91,7 +91,10 @@ class ReportTests(
 
 
 class ReportPhotoSizeTests(TamanoMaximoImagenesMixin, TestCase):
-    FORM_CASES = ((ReportPhotoForm, "imagen", {}),)
+    FORM_CASES = (
+        (ReportPhotoForm, "imagen", {}),
+        (SightingForm, "foto", _datos_avistamiento_validos()),
+    )
 
     def setUp(self):
         self.media = tempfile.mkdtemp()

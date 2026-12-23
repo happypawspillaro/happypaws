@@ -138,6 +138,27 @@ class StaffAccessTests(TestCase):
         self.assertContains(resp, 'value="2026-04-01"')
 
 
+class AnimalPhotoUploadTests(TestCase):
+    def setUp(self):
+        self.animal = crear_animal()
+        User.objects.create_user(username="staff", password="x", is_staff=True)
+        self.client.login(username="staff", password="x")
+
+    def test_subida_invalida_muestra_errores_y_enfoca_formulario(self):
+        response = self.client.post(reverse("animals:add_photo", args=[self.animal.pk]), {})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "animals/manage_detail.html")
+        photo_form = response.context["photo_form"]
+        self.assertIn("imagen", photo_form.errors)
+        self.assertEqual(response.context["invalid_card_id"], "add-photo")
+        self.assertContains(response, str(photo_form.errors["imagen"][0]))
+        self.assertContains(response, 'id="add-photo" tabindex="-1"')
+        self.assertContains(response, "getElementById")
+        self.assertContains(response, "scrollIntoView")
+        self.assertFalse(self.animal.fotos.exists())
+
+
 # web/code/animals/tests.py
 class TestAnimalesView(PaginacionTestMixin, TestCase):
     """Prueba la paginación y los filtros combinados en las vistas de animales."""

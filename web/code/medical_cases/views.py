@@ -34,8 +34,8 @@ def render_manage_detail(
         y un ID de tarjeta inválido para mostrar errores.
 
     Args:
-        request (HttpRequest): _descripLa petición de Djangotion_
-        caso (MedicalCase):  Caso médico a renderizar
+        request (HttpRequest): La petición de Django.
+        caso (MedicalCase):  Caso médico a renderizar.
         invalid_card_id (str | None, optional): El ID de la carta para mostrar el error. Defaults to None.
         forms: Formas opcionales para incluir en el contexto. Defaults to {}.
 

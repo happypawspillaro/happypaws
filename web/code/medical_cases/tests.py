@@ -449,6 +449,7 @@ class MedicalCaseViewsTests(TestCase):
         self.assertEqual(respuesta.status_code, 200)
         self.assertEqual(respuesta.context["invalid_card_id"], "add-photo")
         self.assertIn("imagen", respuesta.context["photo_form"].errors)
+        self.assertContains(respuesta, 'id="add-photo" tabindex="-1"')
 
     def test_delete_photo_solo_elimina_en_post(self):
         foto = CasePhoto.objects.create(caso=self.caso, imagen=self.crear_imagen())

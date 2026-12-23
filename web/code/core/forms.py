@@ -1,6 +1,6 @@
 import logging
 
-from constants import MAX_IMAGEN_BYTES
+from constants import MAX_IMAGEN_BYTES, MAX_IMAGEN_MiB
 from django import forms
 from django.core.exceptions import ValidationError
 from django.urls import reverse
@@ -109,7 +109,10 @@ class PhotoFormMixin:
         cleaned_data = super().clean()
 
         for field_name in self.imagen_field_names:
-            uploaded_image = self.files.get(field_name) or cleaned_data.get(field_name)
+            # Valida sólo lo recién subido.
+            if field_name not in self.fields:
+                continue
+            uploaded_image = self.files.get(field_name)
 
             if uploaded_image and uploaded_image.size > self.max_image_size:
                 logger.warning(
@@ -122,7 +125,7 @@ class PhotoFormMixin:
                 self.add_error(
                     field_name,
                     ValidationError(
-                        "El tamaño de la imágen a subir no debe exceder de 10 MiB.",
+                        f"El tamaño de la imagen a subir no debe exceder de {MAX_IMAGEN_MiB} MiB.",
                         code="max_image_size",
                     ),
                 )

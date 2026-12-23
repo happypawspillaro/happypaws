@@ -3,16 +3,30 @@ from datetime import date
 from accounts.models import User
 from animals.models import Animal, Especie, EstadoAnimal, Sexo, Tamano
 from animals.tests import crear_animal
-from core.tests_common.mixins import UbicacionCompletaTestMixin
+from core.tests_common.mixins import (
+    TamanoMaximoImagenesMixin,
+    UbicacionCompletaTestMixin,
+)
 from django.test import TestCase
 from django.urls import reverse
 
+from .forms import FollowUpForm
 from .models import (
     AdoptionApplication,
     EstadoSolicitud,
     PropositoTenencia,
     TipoVivienda,
 )
+
+
+class AdoptionImageSizeTests(TamanoMaximoImagenesMixin, TestCase):
+    FORM_CASES = (
+        (
+            FollowUpForm,
+            "foto",
+            {"fecha": date.today().isoformat(), "notas": "Seguimiento de prueba"},
+        ),
+    )
 
 
 class AdoptionFlowTests(UbicacionCompletaTestMixin, TestCase):
@@ -59,6 +73,26 @@ class AdoptionFlowTests(UbicacionCompletaTestMixin, TestCase):
         )
         self.animal.refresh_from_db()
         self.assertEqual(self.animal.estado, EstadoAnimal.ADOPTADO)
+
+    def test_seguimiento_invalido_muestra_errores_y_enfoca_formulario(self):
+        solicitud = AdoptionApplication.objects.create(animal=self.animal, **self._datos_solicitud())
+        User.objects.create_user(username="staff", password="x", is_staff=True)
+        self.client.login(username="staff", password="x")
+
+        response = self.client.post(reverse("adoptions:add_followup", args=[solicitud.pk]), {})
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, "adoptions/manage_detail.html")
+        followup_form = response.context["followup_form"]
+        self.assertIn("fecha", followup_form.errors)
+        self.assertIn("notas", followup_form.errors)
+        self.assertEqual(response.context["invalid_card_id"], "add-followup")
+        self.assertContains(response, "No se pudo registrar el seguimiento.")
+        self.assertContains(response, str(followup_form.errors["fecha"][0]))
+        self.assertContains(response, 'id="add-followup" tabindex="-1"')
+        self.assertContains(response, "getElementById")
+        self.assertContains(response, "scrollIntoView")
+        self.assertFalse(solicitud.seguimientos.exists())
 
     def crear_instancia(self, canton, parroquia, barrio) -> AdoptionApplication:
         animal = crear_animal(barrio=barrio, parroquia=parroquia, canton=canton)
