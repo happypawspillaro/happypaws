@@ -35,7 +35,7 @@ def report_list(request):
     )
 
 
-def _detail_context(request, reporte, comment_form=None, sighting_form=None):
+def _detail_context(request, reporte, comment_form=None, sighting_form=None, invalid_card_id=None):
     """Contexto del detalle. El staff ve también lo oculto por moderación."""
     es_staff = request.user.is_authenticated and request.user.is_staff
     comentarios = reporte.comentarios.all()
@@ -54,6 +54,7 @@ def _detail_context(request, reporte, comment_form=None, sighting_form=None):
             if sighting_form is not None
             else SightingForm(parroquia_base=reporte.parroquia, canton_base=reporte.canton)
         ),
+        "invalid_card_id": invalid_card_id,
         "dias_contacto_visible": DIAS_CONTACTO_VISIBLE,
     }
 
@@ -143,7 +144,16 @@ def add_sighting(request, pk):
         return redirect(f"{reporte.get_absolute_url()}#avistamientos")
     else:
         messages.error(request, "Revisa el formulario: no pudimos registrar el avistamiento.")
-        return render(request, "reports/detail.html", _detail_context(request, reporte, sighting_form=form))
+        return render(
+            request,
+            "reports/detail.html",
+            _detail_context(
+                request,
+                reporte,
+                sighting_form=form,
+                invalid_card_id="add-sighting",
+            ),
+        )
 
 
 # --- Panel administrativo (staff) ---

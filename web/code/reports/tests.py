@@ -217,7 +217,14 @@ class SightingTests(TestCase):
 
         respuesta_post = self.client.post(url, {})
         self.assertEqual(respuesta_post.status_code, 200)
-        self.assertIn("nombre", respuesta_post.context["sighting_form"].errors)
+        sighting_form = respuesta_post.context["sighting_form"]
+        self.assertIn("nombre", sighting_form.errors)
+        self.assertEqual(respuesta_post.context["invalid_card_id"], "add-sighting")
+        self.assertContains(respuesta_post, "Revisa el formulario: no pudimos registrar el avistamiento.")
+        self.assertContains(respuesta_post, str(sighting_form.errors["nombre"][0]))
+        self.assertContains(respuesta_post, 'id="add-sighting" tabindex="-1"')
+        self.assertContains(respuesta_post, "getElementById")
+        self.assertContains(respuesta_post, "scrollIntoView")
         self.assertFalse(reporte.avistamientos.exists())
 
     def test_maltrato_no_admite_avistamientos(self):
