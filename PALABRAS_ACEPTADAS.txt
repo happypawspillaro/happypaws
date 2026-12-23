@@ -15,6 +15,7 @@ comandos
 Comandos
 direccion
 flor
+fo
 foto
 funcional
 hace
