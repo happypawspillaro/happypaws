@@ -322,5 +322,6 @@
       <script src="{% static 'js/analiticas.js' %}"
               data-ga-id="{{ ga_measurement_id }}"></script>
     {% endif %}
+    {% block extra_js %}{% endblock %}
   </body>
 </html>

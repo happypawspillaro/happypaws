@@ -1,10 +1,18 @@
+import shutil
+import tempfile
 from datetime import date, timedelta
 
 from accounts.models import User
-from constants import N_MAXIMO_OBJETOS_POR_PAGINA
+from constants import (
+    MAX_FOTOS,
+    MAX_IMAGEN_BYTES,
+    N_MAXIMO_OBJETOS_POR_PAGINA,
+    MAX_IMAGEN_MiB,
+)
 from core.tests_common.mixins import (
     BotonCompartirTestMixin,
     PaginacionTestMixin,
+    TamanoMaximoImagenesMixin,
     UbicacionCompletaTestMixin,
 )
 from django.core import mail
@@ -12,8 +20,9 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
-from .forms import ReportForm, SightingForm
+from .forms import ReportForm, ReportPhotoForm, SightingForm
 from .models import (
+    EstadoReporte,
     Report,
     ReportComment,
     ReportSighting,
@@ -34,6 +43,22 @@ def _datos_reporte_validos(**kwargs):
         contacto_reportante="ana@example.com",
         acepta_privacidad=True,
     )
+    datos.update(kwargs)
+    return datos
+
+
+def _datos_avistamiento_validos(**kwargs):
+    datos = {
+        "nombre": "Pedro",
+        "contacto": "0991112233",
+        "barrio": "Av. Bolívar",
+        "parroquia": "LM",
+        "canton": "PI",
+        "fecha": date.today().isoformat(),
+        "descripcion": "Iba hacia el sur.",
+        "website": "",
+        "acepta_privacidad": True,
+    }
     datos.update(kwargs)
     return datos
 
@@ -70,6 +95,61 @@ class ReportTests(
         return crear_reporte(tipo=TipoReporte.PERDIDO, barrio=barrio, parroquia=parroquia, canton=canton)
 
 
+class ReportPhotoSizeTests(TamanoMaximoImagenesMixin, TestCase):
+    FORM_CASES = (
+        (ReportPhotoForm, "imagen", {}),
+        (SightingForm, "foto", _datos_avistamiento_validos()),
+    )
+
+    def setUp(self):
+        self.media = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.media, ignore_errors=True)
+        media_settings = override_settings(MEDIA_ROOT=self.media)
+        media_settings.enable()
+        self.addCleanup(media_settings.disable)
+
+    def test_permite_hasta_el_maximo_de_fotos(self):
+        fotos = [self.crear_imagen_simulada(1024) for _ in range(MAX_FOTOS)]
+        datos = _datos_reporte_validos()
+        datos["fotos"] = fotos
+        respuesta = self.client.post(
+            reverse("reports:create"),
+            datos,
+        )
+
+        self.assertEqual(respuesta.status_code, 302)
+        reporte = Report.objects.get(titulo="Se perdió Toby")
+        self.assertEqual(reporte.fotos.count(), MAX_FOTOS)
+
+    def test_exceder_maximo_muestra_alerta_y_no_guarda_reporte(self):
+        fotos = [self.crear_imagen_simulada(1024) for _ in range(MAX_FOTOS + 1)]
+        datos = _datos_reporte_validos()
+        datos["fotos"] = fotos
+        respuesta = self.client.post(
+            reverse("reports:create"),
+            datos,
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(respuesta, f"Sólo puedes subir hasta {MAX_FOTOS} fotos.")
+        self.assertContains(respuesta, 'role="alert"')
+        self.assertFalse(Report.objects.exists())
+
+    def test_foto_superior_al_limite_muestra_error_y_no_guarda_reporte(self):
+        datos = _datos_reporte_validos()
+        datos["fotos"] = [self.crear_imagen_simulada(MAX_IMAGEN_BYTES + 1)]
+
+        respuesta = self.client.post(reverse("reports:create"), datos)
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertContains(
+            respuesta,
+            f"El tamaño de la imagen a subir no debe exceder de {MAX_IMAGEN_MiB} MiB.",
+        )
+        self.assertContains(respuesta, 'role="alert"')
+        self.assertFalse(Report.objects.exists())
+
+
 class CommentTests(TestCase):
     def setUp(self):
         self.reporte = crear_reporte()
@@ -88,6 +168,12 @@ class CommentTests(TestCase):
         )
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(self.reporte.comentarios.count(), 1)
+
+    def test_get_redirige_al_detalle_sin_crear_comentario(self):
+        response = self.client.get(self.url)
+
+        self.assertRedirects(response, self.reporte.get_absolute_url())
+        self.assertFalse(self.reporte.comentarios.exists())
 
     def test_honeypot_bloquea_spam(self):
         resp = self.client.post(
@@ -117,20 +203,29 @@ class SightingTests(TestCase):
         reporte = crear_reporte(tipo=TipoReporte.PERDIDO)
         resp = self.client.post(
             reverse("reports:add_sighting", args=[reporte.pk]),
-            {
-                "nombre": "Pedro",
-                "contacto": "0991112233",
-                "barrio": "Av. Bolívar",
-                "parroquia": "LM",
-                "canton": "PI",
-                "fecha": date.today().isoformat(),
-                "descripcion": "Iba hacia el sur.",
-                "website": "",
-                "acepta_privacidad": True,
-            },
+            _datos_avistamiento_validos(),
         )
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(reporte.avistamientos.count(), 1)
+
+    def test_get_redirige_al_detalle_y_post_invalido_muestra_errores(self):
+        reporte = crear_reporte(tipo=TipoReporte.PERDIDO)
+        url = reverse("reports:add_sighting", args=[reporte.pk])
+
+        respuesta_get = self.client.get(url)
+        self.assertRedirects(respuesta_get, reporte.get_absolute_url())
+
+        respuesta_post = self.client.post(url, {})
+        self.assertEqual(respuesta_post.status_code, 200)
+        sighting_form = respuesta_post.context["sighting_form"]
+        self.assertIn("nombre", sighting_form.errors)
+        self.assertEqual(respuesta_post.context["invalid_card_id"], "add-sighting")
+        self.assertContains(respuesta_post, "Revisa el formulario: no pudimos registrar el avistamiento.")
+        self.assertContains(respuesta_post, str(sighting_form.errors["nombre"][0]))
+        self.assertContains(respuesta_post, 'id="add-sighting" tabindex="-1"')
+        self.assertContains(respuesta_post, "getElementById")
+        self.assertContains(respuesta_post, "scrollIntoView")
+        self.assertFalse(reporte.avistamientos.exists())
 
     def test_maltrato_no_admite_avistamientos(self):
         reporte = crear_reporte(tipo=TipoReporte.MALTRATO)
@@ -177,14 +272,61 @@ class ModerationTests(TestCase):
         self.client.login(username="staff", password="x")
 
     def test_confirmar_avistamiento(self):
-        self.client.post(reverse("reports:confirm_sighting", args=[self.sighting.pk]))
+        url = reverse("reports:confirm_sighting", args=[self.sighting.pk])
+        self.assertRedirects(self.client.get(url), f"{self.reporte.get_absolute_url()}#avistamientos")
+        self.sighting.refresh_from_db()
+        self.assertFalse(self.sighting.confirmado)
+
+        self.client.post(url)
         self.sighting.refresh_from_db()
         self.assertTrue(self.sighting.confirmado)
+        self.client.post(url)
+        self.sighting.refresh_from_db()
+        self.assertFalse(self.sighting.confirmado)
 
     def test_ocultar_avistamiento(self):
-        self.client.post(reverse("reports:toggle_sighting", args=[self.sighting.pk]))
+        url = reverse("reports:toggle_sighting", args=[self.sighting.pk])
+        self.assertRedirects(self.client.get(url), f"{self.reporte.get_absolute_url()}#avistamientos")
+        self.sighting.refresh_from_db()
+        self.assertFalse(self.sighting.oculto)
+
+        self.client.post(url)
         self.sighting.refresh_from_db()
         self.assertTrue(self.sighting.oculto)
+        self.client.post(url)
+        self.sighting.refresh_from_db()
+        self.assertFalse(self.sighting.oculto)
+
+    def test_comentario_se_oculta_y_se_elimina_solo_en_post(self):
+        comentario = ReportComment.objects.create(reporte=self.reporte, nombre="Luis", mensaje="Pista")
+        url_toggle = reverse("reports:toggle_comment", args=[comentario.pk])
+        url_delete = reverse("reports:delete_comment", args=[comentario.pk])
+        destino = f"{self.reporte.get_absolute_url()}#comentarios"
+
+        self.assertRedirects(self.client.get(url_toggle), destino)
+        self.assertRedirects(self.client.get(url_delete), destino)
+        comentario.refresh_from_db()
+        self.assertFalse(comentario.oculto)
+        self.assertTrue(ReportComment.objects.filter(pk=comentario.pk).exists())
+
+        self.client.post(url_toggle)
+        comentario.refresh_from_db()
+        self.assertTrue(comentario.oculto)
+        self.client.post(url_toggle)
+        comentario.refresh_from_db()
+        self.assertFalse(comentario.oculto)
+
+        self.assertRedirects(self.client.post(url_delete), destino)
+        self.assertFalse(ReportComment.objects.filter(pk=comentario.pk).exists())
+
+    def test_avistamiento_se_elimina_solo_en_post(self):
+        url = reverse("reports:delete_sighting", args=[self.sighting.pk])
+        destino = f"{self.reporte.get_absolute_url()}#avistamientos"
+
+        self.assertRedirects(self.client.get(url), destino)
+        self.assertTrue(ReportSighting.objects.filter(pk=self.sighting.pk).exists())
+        self.assertRedirects(self.client.post(url), destino)
+        self.assertFalse(ReportSighting.objects.filter(pk=self.sighting.pk).exists())
 
     def test_moderacion_requiere_staff(self):
         self.client.logout()
@@ -200,6 +342,8 @@ class ApprovalTests(TestCase):
     def setUp(self):
         self.pendiente = crear_reporte(titulo="Pendiente de revisión", aprobado=False)
         self.publicado = crear_reporte(titulo="Ya publicado", aprobado=True)
+        User.objects.create_user(username="staff", password="x", is_staff=True)
+        self.client.login(username="staff", password="x")
 
     def test_lista_publica_solo_muestra_aprobados(self):
         resp = self.client.get(reverse("reports:list"))
@@ -207,36 +351,63 @@ class ApprovalTests(TestCase):
         self.assertNotContains(resp, "Pendiente de revisión")
 
     def test_detalle_pendiente_da_404_al_publico(self):
+        self.client.logout()
         resp = self.client.get(self.pendiente.get_absolute_url())
         self.assertEqual(resp.status_code, 404)
 
     def test_staff_ve_detalle_pendiente(self):
-        User.objects.create_user(username="staff", password="x", is_staff=True)
-        self.client.login(username="staff", password="x")
         resp = self.client.get(self.pendiente.get_absolute_url())
         self.assertEqual(resp.status_code, 200)
-
-    def test_staff_no_ve_botones_compatir_sin_aprobar_reporte(self):
-        User.objects.create_user(username="staff", password="x", is_staff=True)
-        self.client.login(username="staff", password="x")
-        resp = self.client.get(self.pendiente.get_absolute_url())
         self.assertNotContains(resp, "Compartir este reporte")
         self.assertNotContains(resp, "social-share-buttons")
 
     def test_aprobar_requiere_staff(self):
+        self.client.logout()
         resp = self.client.post(reverse("reports:toggle_approval", args=[self.pendiente.pk]))
         self.assertEqual(resp.status_code, 302)  # redirige al login
         self.pendiente.refresh_from_db()
         self.assertFalse(self.pendiente.aprobado)
 
     def test_staff_aprueba_y_se_vuelve_publico(self):
-        User.objects.create_user(username="staff", password="x", is_staff=True)
-        self.client.login(username="staff", password="x")
         self.client.post(reverse("reports:toggle_approval", args=[self.pendiente.pk]))
         self.pendiente.refresh_from_db()
         self.assertTrue(self.pendiente.aprobado)
         self.client.logout()
         self.assertContains(self.client.get(reverse("reports:list")), "Pendiente de revisión")
+
+    def test_lista_staff_filtra_reportes_pendientes(self):
+        respuesta = self.client.get(reverse("reports:manage_list"), {"aprobacion": "pendiente"})
+
+        self.assertEqual(respuesta.context["aprobacion_sel"], "pendiente")
+        self.assertEqual(list(respuesta.context["reportes"]), [self.pendiente])
+        self.assertEqual(respuesta.context["pendientes"], 1)
+
+    def test_toggle_approval_admite_volver_al_detalle(self):
+        url = reverse("reports:toggle_approval", args=[self.publicado.pk])
+        detalle = reverse("reports:detail", args=[self.publicado.pk])
+
+        self.assertRedirects(self.client.get(url), reverse("reports:manage_list"))
+        self.publicado.refresh_from_db()
+        self.assertTrue(self.publicado.aprobado)
+
+        self.assertRedirects(self.client.post(url, {"next": "detail"}), detalle)
+        self.publicado.refresh_from_db()
+        self.assertFalse(self.publicado.aprobado)
+
+    def test_toggle_status_cambia_el_estado_en_ambos_sentidos(self):
+        url = reverse("reports:toggle_status", args=[self.publicado.pk])
+        detalle = reverse("reports:detail", args=[self.publicado.pk])
+
+        self.assertRedirects(self.client.get(url), detalle)
+        self.publicado.refresh_from_db()
+        self.assertEqual(self.publicado.estado, EstadoReporte.ABIERTO)
+
+        self.client.post(url)
+        self.publicado.refresh_from_db()
+        self.assertEqual(self.publicado.estado, EstadoReporte.RESUELTO)
+        self.client.post(url)
+        self.publicado.refresh_from_db()
+        self.assertEqual(self.publicado.estado, EstadoReporte.ABIERTO)
 
     def test_reporte_creado_queda_pendiente(self):
         resp = self.client.post(reverse("reports:create"), _datos_reporte_validos())

@@ -87,3 +87,10 @@
   una prueba enfocada. Este enfoque adapta las prácticas de
   [Ponytail](https://github.com/DietrichGebert/ponytail) al proyecto.
 - Privacidad: Tenemos una política de privacidad del sitio web desarrollada en `web/code/templates/core/privacidad.html`, en caso de tener la necesidad de añadir servicios de terceros, ajustar la misma y para usuarios que no la acepten, dales una opción que con una acción de mouse/teclado la puedan visibilizar temporalmente.
+- JavaScript dinámico por página: usa el bloque `extra_js` de
+  `web/code/templates/base.html` para cargar scripts al final del `body`. El
+  proyecto no carga jQuery: usa JavaScript nativo y no añadas un bloque
+  `domready` basado en `$()`; los scripts en `extra_js` ya se ejecutan después
+  del marcado de la página. Si varias páginas comparten lógica, extráela a un
+  parcial en `web/code/templates/includes/`; para lógica reutilizable o extensa,
+  usa archivos en `web/code/static/js/`.

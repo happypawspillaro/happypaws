@@ -109,18 +109,23 @@ def manage_update(request, pk):
     )
 
 
-@staff_required
-def manage_detail(request, pk):
-    animal = get_object_or_404(Animal, pk=pk)
+def render_manage_detail(request, animal, *, photo_form=None, invalid_card_id=None):
     return render(
         request,
         "animals/manage_detail.html",
         {
             "animal": animal,
-            "photo_form": AnimalPhotoForm(),
+            "photo_form": photo_form or AnimalPhotoForm(),
             "medical_form": MedicalRecordForm(),
+            "invalid_card_id": invalid_card_id,
         },
     )
+
+
+@staff_required
+def manage_detail(request, pk):
+    animal = get_object_or_404(Animal, pk=pk)
+    return render_manage_detail(request, animal)
 
 
 @staff_required
@@ -161,15 +166,24 @@ def manage_delete(request, pk):
 @staff_required
 def add_photo(request, pk):
     animal = get_object_or_404(Animal, pk=pk)
+    if request.method != "POST":
+        return redirect("animals:manage_detail", pk=pk)
+
     form = AnimalPhotoForm(request.POST, request.FILES)
     if form.is_valid():
         photo = form.save(commit=False)
         photo.animal = animal
         photo.save()
         messages.success(request, "Foto agregada.")
-    else:
-        messages.error(request, "No se pudo agregar la foto.")
-    return redirect("animals:manage_detail", pk=animal.pk)
+        return redirect("animals:manage_detail", pk=animal.pk)
+
+    messages.error(request, "No se pudo agregar la foto.")
+    return render_manage_detail(
+        request,
+        animal,
+        photo_form=form,
+        invalid_card_id="add-photo",
+    )
 
 
 @staff_required

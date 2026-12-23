@@ -1,10 +1,15 @@
 import re
 
-from core.forms import BootstrapFormMixin, ConsentimientoPrivacidadMixin, FechaInput
+from core.forms import (
+    BootstrapFormMixin,
+    ConsentimientoPrivacidadMixin,
+    FechaInput,
+    PhotoFormMixin,
+)
 from django import forms
 from django.core.validators import EmailValidator
 
-from .models import Report, ReportComment, ReportSighting
+from .models import Report, ReportComment, ReportPhoto, ReportSighting
 
 # Teléfono: opcional "+", dígitos y separadores comunes. Validamos aparte que
 # tenga al menos 7 dígitos para descartar entradas demasiado cortas.
@@ -87,6 +92,12 @@ class ReportForm(ConsentimientoPrivacidadMixin, BootstrapFormMixin, forms.ModelF
         return validar_contacto(self.cleaned_data.get("contacto_reportante"))
 
 
+class ReportPhotoForm(PhotoFormMixin, forms.ModelForm):
+    class Meta:
+        model = ReportPhoto
+        fields = ["imagen"]
+
+
 class CommentForm(ConsentimientoPrivacidadMixin, HoneypotMixin, BootstrapFormMixin, forms.ModelForm):
     class Meta:
         model = ReportComment
@@ -96,7 +107,7 @@ class CommentForm(ConsentimientoPrivacidadMixin, HoneypotMixin, BootstrapFormMix
         }
 
 
-class SightingForm(ConsentimientoPrivacidadMixin, HoneypotMixin, BootstrapFormMixin, forms.ModelForm):
+class SightingForm(ConsentimientoPrivacidadMixin, HoneypotMixin, BootstrapFormMixin, PhotoFormMixin, forms.ModelForm):
     class Meta:
         model = ReportSighting
         fields = ["nombre", "contacto", "canton", "parroquia", "barrio", "fecha", "descripcion", "foto"]
