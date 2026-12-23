@@ -3,7 +3,12 @@ import tempfile
 from datetime import date, timedelta
 
 from accounts.models import User
-from constants import MAX_FOTOS, MAX_IMAGEN_BYTES, N_MAXIMO_OBJETOS_POR_PAGINA
+from constants import (
+    MAX_FOTOS,
+    MAX_IMAGEN_BYTES,
+    N_MAXIMO_OBJETOS_POR_PAGINA,
+    MAX_IMAGEN_MiB,
+)
 from core.tests_common.mixins import (
     BotonCompartirTestMixin,
     PaginacionTestMixin,
@@ -137,7 +142,10 @@ class ReportPhotoSizeTests(TamanoMaximoImagenesMixin, TestCase):
         respuesta = self.client.post(reverse("reports:create"), datos)
 
         self.assertEqual(respuesta.status_code, 200)
-        self.assertContains(respuesta, "El tamaño de la imágen a subir no debe exceder de 10 MiB.")
+        self.assertContains(
+            respuesta,
+            f"El tamaño de la imagen a subir no debe exceder de {MAX_IMAGEN_MiB} MiB.",
+        )
         self.assertContains(respuesta, 'role="alert"')
         self.assertFalse(Report.objects.exists())
 

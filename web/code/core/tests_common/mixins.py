@@ -1,4 +1,4 @@
-from constants import MAX_IMAGEN_BYTES, N_MAXIMO_OBJETOS_POR_PAGINA
+from constants import MAX_IMAGEN_BYTES, N_MAXIMO_OBJETOS_POR_PAGINA, MAX_IMAGEN_MiB
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
@@ -180,7 +180,7 @@ class TamanoMaximoImagenesMixin:
                 self.assertTrue(form.is_valid(), form.errors)
 
     def test_subida_imagen_superior_al_limite(self):
-        mensaje = "El tamaño de la imágen a subir no debe exceder de 10 MiB."
+        mensaje = f"El tamaño de la imagen a subir no debe exceder de {MAX_IMAGEN_MiB} MiB."
         for form_class, field_name, data in self.FORM_CASES:
             with self.subTest(form=form_class.__name__):
                 form = form_class(

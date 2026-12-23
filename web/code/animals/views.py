@@ -5,7 +5,6 @@ from django.db.models import BooleanField, Case, Q, Value, When
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
-
 from happypaws.utils import obtener_paginador
 
 from .forms import AnimalForm, AnimalPhotoForm, MedicalRecordForm
