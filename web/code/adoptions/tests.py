@@ -75,9 +75,7 @@ class AdoptionFlowTests(UbicacionCompletaTestMixin, TestCase):
         self.assertEqual(self.animal.estado, EstadoAnimal.ADOPTADO)
 
     def test_seguimiento_invalido_muestra_errores_y_enfoca_formulario(self):
-        solicitud = AdoptionApplication.objects.create(animal=self.animal, **self._datos_solicitud())
-        User.objects.create_user(username="staff", password="x", is_staff=True)
-        self.client.login(username="staff", password="x")
+        solicitud = self._crear_solicitud_con_staff()
 
         response = self.client.post(reverse("adoptions:add_followup", args=[solicitud.pk]), {})
 
@@ -93,6 +91,36 @@ class AdoptionFlowTests(UbicacionCompletaTestMixin, TestCase):
         self.assertContains(response, "getElementById")
         self.assertContains(response, "scrollIntoView")
         self.assertFalse(solicitud.seguimientos.exists())
+
+    def test_get_add_followup_redirige_al_detalle(self):
+        solicitud = self._crear_solicitud_con_staff()
+        destination = reverse("adoptions:manage_detail", args=[solicitud.pk])
+
+        response = self.client.get(reverse("adoptions:add_followup", args=[solicitud.pk]))
+
+        self.assertRedirects(response, destination)
+        self.assertFalse(solicitud.seguimientos.exists())
+
+    def test_seguimiento_valido_se_guarda_y_muestra_mensaje(self):
+        solicitud = self._crear_solicitud_con_staff()
+        destination = reverse("adoptions:manage_detail", args=[solicitud.pk])
+
+        response = self.client.post(
+            reverse("adoptions:add_followup", args=[solicitud.pk]),
+            {"fecha": date.today().isoformat(), "notas": "Visita de seguimiento"},
+        )
+
+        self.assertRedirects(response, destination, fetch_redirect_response=False)
+        seguimiento = solicitud.seguimientos.get()
+        self.assertEqual(seguimiento.notas, "Visita de seguimiento")
+        detail_response = self.client.get(destination)
+        self.assertContains(detail_response, "Seguimiento registrado.")
+
+    def _crear_solicitud_con_staff(self):
+        solicitud = AdoptionApplication.objects.create(animal=self.animal, **self._datos_solicitud())
+        User.objects.create_user(username="staff", password="x", is_staff=True)
+        self.client.login(username="staff", password="x")
+        return solicitud
 
     def crear_instancia(self, canton, parroquia, barrio) -> AdoptionApplication:
         animal = crear_animal(barrio=barrio, parroquia=parroquia, canton=canton)

@@ -1,4 +1,6 @@
+import tempfile
 from datetime import date, timedelta
+from io import BytesIO
 
 from accounts.models import User
 from constants import N_MAXIMO_OBJETOS_POR_PAGINA
@@ -8,8 +10,10 @@ from core.tests_common.mixins import (
     TamanoMaximoImagenesMixin,
     UbicacionCompletaTestMixin,
 )
-from django.test import TestCase
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import TestCase, override_settings
 from django.urls import reverse
+from PIL import Image
 
 from .forms import AnimalForm, AnimalPhotoForm
 from .models import Animal, Especie, EstadoAnimal, Sexo, Tamano
@@ -157,6 +161,32 @@ class AnimalPhotoUploadTests(TestCase):
         self.assertContains(response, "getElementById")
         self.assertContains(response, "scrollIntoView")
         self.assertFalse(self.animal.fotos.exists())
+
+    def test_get_redirige_al_detalle_sin_subir_foto(self):
+        destination = reverse("animals:manage_detail", args=[self.animal.pk])
+
+        response = self.client.get(reverse("animals:add_photo", args=[self.animal.pk]))
+
+        self.assertRedirects(response, destination)
+        self.assertFalse(self.animal.fotos.exists())
+
+    def test_subida_valida_guarda_foto_y_muestra_mensaje(self):
+        buffer = BytesIO()
+        Image.new("RGB", (1, 1)).save(buffer, format="JPEG")
+        image = SimpleUploadedFile("foto.jpg", buffer.getvalue(), content_type="image/jpeg")
+        destination = reverse("animals:manage_detail", args=[self.animal.pk])
+
+        with tempfile.TemporaryDirectory() as media_root, override_settings(MEDIA_ROOT=media_root):
+            response = self.client.post(
+                reverse("animals:add_photo", args=[self.animal.pk]),
+                {"imagen": image},
+            )
+            self.assertRedirects(response, destination, fetch_redirect_response=False)
+
+            self.assertEqual(self.animal.fotos.count(), 1)
+            detail_response = self.client.get(destination)
+
+        self.assertContains(detail_response, "Foto agregada.")
 
 
 # web/code/animals/tests.py
