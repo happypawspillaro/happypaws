@@ -49,20 +49,23 @@ def manage_list(request):
     )
 
 
-@staff_required
-def manage_detail(request, pk):
-    solicitud = get_object_or_404(AdoptionApplication.objects.select_related("animal"), pk=pk)
-    status_form = StatusForm(instance=solicitud)
-    followup_form = FollowUpForm()
+def render_manage_detail(request, solicitud, *, followup_form=None, invalid_card_id=None):
     return render(
         request,
         "adoptions/manage_detail.html",
         {
             "solicitud": solicitud,
-            "status_form": status_form,
-            "followup_form": followup_form,
+            "status_form": StatusForm(instance=solicitud),
+            "followup_form": followup_form if followup_form is not None else FollowUpForm(),
+            "invalid_card_id": invalid_card_id,
         },
     )
+
+
+@staff_required
+def manage_detail(request, pk):
+    solicitud = get_object_or_404(AdoptionApplication.objects.select_related("animal"), pk=pk)
+    return render_manage_detail(request, solicitud)
 
 
 @staff_required
@@ -100,13 +103,21 @@ def print_sheet(request, pk):
 @staff_required
 def add_followup(request, pk):
     solicitud = get_object_or_404(AdoptionApplication, pk=pk)
-    if request.method == "POST":
-        form = FollowUpForm(request.POST, request.FILES)
-        if form.is_valid():
-            followup = form.save(commit=False)
-            followup.solicitud = solicitud
-            followup.save()
-            messages.success(request, "Seguimiento registrado.")
-        else:
-            messages.error(request, "No se pudo registrar el seguimiento.")
-    return redirect("adoptions:manage_detail", pk=pk)
+    if request.method != "POST":
+        return redirect("adoptions:manage_detail", pk=pk)
+
+    form = FollowUpForm(request.POST, request.FILES)
+    if form.is_valid():
+        followup = form.save(commit=False)
+        followup.solicitud = solicitud
+        followup.save()
+        messages.success(request, "Seguimiento registrado.")
+        return redirect("adoptions:manage_detail", pk=pk)
+
+    messages.error(request, "No se pudo registrar el seguimiento.")
+    return render_manage_detail(
+        request,
+        solicitud,
+        followup_form=form,
+        invalid_card_id="add-followup",
+    )

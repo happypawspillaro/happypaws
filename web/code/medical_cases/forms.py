@@ -1,4 +1,9 @@
-from core.forms import BootstrapFormMixin, ConsentimientoPrivacidadMixin, FechaInput
+from core.forms import (
+    BootstrapFormMixin,
+    ConsentimientoPrivacidadMixin,
+    FechaInput,
+    PhotoFormMixin,
+)
 from django import forms
 
 from .models import CasePhoto, CaseUpdate, Donation, Expense, MedicalCase
@@ -11,7 +16,7 @@ class MedicalCaseForm(BootstrapFormMixin, forms.ModelForm):
         widgets = {"descripcion": forms.Textarea(attrs={"rows": 4})}
 
 
-class PublicDonationForm(ConsentimientoPrivacidadMixin, BootstrapFormMixin, forms.ModelForm):
+class PublicDonationForm(ConsentimientoPrivacidadMixin, BootstrapFormMixin, PhotoFormMixin, forms.ModelForm):
     """Formulario público: la donación queda pendiente de verificación."""
 
     class Meta:
@@ -23,14 +28,14 @@ class PublicDonationForm(ConsentimientoPrivacidadMixin, BootstrapFormMixin, form
         }
 
 
-class StaffDonationForm(BootstrapFormMixin, forms.ModelForm):
+class StaffDonationForm(BootstrapFormMixin, PhotoFormMixin, forms.ModelForm):
     class Meta:
         model = Donation
         fields = ["nombre_donante", "email", "monto", "fecha", "comprobante", "verificado"]
         widgets = {"fecha": FechaInput()}
 
 
-class CaseUpdateForm(BootstrapFormMixin, forms.ModelForm):
+class CaseUpdateForm(BootstrapFormMixin, PhotoFormMixin, forms.ModelForm):
     class Meta:
         model = CaseUpdate
         fields = ["fecha", "texto", "foto"]
@@ -40,13 +45,13 @@ class CaseUpdateForm(BootstrapFormMixin, forms.ModelForm):
         }
 
 
-class CasePhotoForm(BootstrapFormMixin, forms.ModelForm):
+class CasePhotoForm(BootstrapFormMixin, PhotoFormMixin, forms.ModelForm):
     class Meta:
         model = CasePhoto
         fields = ["imagen", "descripcion"]
 
 
-class ExpenseForm(BootstrapFormMixin, forms.ModelForm):
+class ExpenseForm(BootstrapFormMixin, PhotoFormMixin, forms.ModelForm):
     class Meta:
         model = Expense
         fields = ["categoria", "descripcion", "monto", "fecha", "comprobante"]

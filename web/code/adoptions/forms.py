@@ -1,4 +1,9 @@
-from core.forms import BootstrapFormMixin, ConsentimientoPrivacidadMixin, FechaInput
+from core.forms import (
+    BootstrapFormMixin,
+    ConsentimientoPrivacidadMixin,
+    FechaInput,
+    PhotoFormMixin,
+)
 from django import forms
 
 from .models import AdoptionApplication, AdoptionFollowUp
@@ -32,7 +37,7 @@ class StatusForm(BootstrapFormMixin, forms.ModelForm):
         widgets = {"notas_internas": forms.Textarea(attrs={"rows": 3})}
 
 
-class FollowUpForm(BootstrapFormMixin, forms.ModelForm):
+class FollowUpForm(BootstrapFormMixin, PhotoFormMixin, forms.ModelForm):
     class Meta:
         model = AdoptionFollowUp
         fields = ["fecha", "notas", "foto"]

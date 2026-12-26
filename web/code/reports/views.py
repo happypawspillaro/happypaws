@@ -1,18 +1,18 @@
 from accounts.decorators import staff_required
-from constants import DIAS_CONTACTO_VISIBLE
+from constants import DIAS_CONTACTO_VISIBLE, MAX_FOTOS
 from core.publicacion import texto_reporte
 from django.contrib import messages
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from happypaws.utils import obtener_paginador
 
 from .coincidencias import buscar_coincidencias
-from .forms import CommentForm, ReportForm, SightingForm
+from .forms import CommentForm, ReportForm, ReportPhotoForm, SightingForm
 from .models import (
     EstadoReporte,
     Report,
     ReportComment,
-    ReportPhoto,
     ReportSighting,
     TipoReporte,
 )
@@ -35,7 +35,7 @@ def report_list(request):
     )
 
 
-def _detail_context(request, reporte, comment_form=None, sighting_form=None):
+def _detail_context(request, reporte, comment_form=None, sighting_form=None, invalid_card_id=None):
     """Contexto del detalle. El staff ve también lo oculto por moderación."""
     es_staff = request.user.is_authenticated and request.user.is_staff
     comentarios = reporte.comentarios.all()
@@ -54,6 +54,7 @@ def _detail_context(request, reporte, comment_form=None, sighting_form=None):
             if sighting_form is not None
             else SightingForm(parroquia_base=reporte.parroquia, canton_base=reporte.canton)
         ),
+        "invalid_card_id": invalid_card_id,
         "dias_contacto_visible": DIAS_CONTACTO_VISIBLE,
     }
 
@@ -74,14 +75,31 @@ def create(request):
     inicial = {"tipo": tipo} if tipo in TipoReporte.values else None
     form = ReportForm(request.POST or None, initial=inicial)
     if request.method == "POST" and form.is_valid():
-        reporte = form.save()
-        for imagen in request.FILES.getlist("fotos"):
-            ReportPhoto.objects.create(reporte=reporte, imagen=imagen)
-        messages.success(
-            request,
-            "¡Gracias por ayudar a la comunidad! Tu reporte está en proceso de " "verificación antes de publicarse.",
-        )
-        return redirect("reports:list")
+        fotos = request.FILES.getlist("fotos")
+        if len(fotos) > MAX_FOTOS:
+            messages.error(request, f"Sólo puedes subir hasta {MAX_FOTOS} fotos.")
+            return render(request, "reports/create.html", {"form": form})
+        # Validación inicial de las fotos
+        foto_forms = [ReportPhotoForm(files={"imagen": foto}) for foto in fotos]
+        if all(foto_form.is_valid() for foto_form in foto_forms):
+            # Agrupa las operaciones dentro del `with` como una sola operación en la DB
+            with transaction.atomic():
+                reporte = form.save()
+                for foto_form in foto_forms:
+                    foto = foto_form.save(commit=False)
+                    foto.reporte = reporte
+                    foto.save()
+            messages.success(
+                request,
+                "¡Gracias por ayudar a la comunidad! Tu reporte está en proceso de "
+                "verificación antes de publicarse.",
+            )
+            return redirect("reports:list")
+        # Muestra los errores individuales de las formas de las fotos
+        for foto_form in foto_forms:
+            for error_list in foto_form.errors.values():
+                for error in error_list:
+                    messages.error(request, error)
     return render(request, "reports/create.html", {"form": form})
 
 
@@ -126,7 +144,16 @@ def add_sighting(request, pk):
         return redirect(f"{reporte.get_absolute_url()}#avistamientos")
     else:
         messages.error(request, "Revisa el formulario: no pudimos registrar el avistamiento.")
-        return render(request, "reports/detail.html", _detail_context(request, reporte, sighting_form=form))
+        return render(
+            request,
+            "reports/detail.html",
+            _detail_context(
+                request,
+                reporte,
+                sighting_form=form,
+                invalid_card_id="add-sighting",
+            ),
+        )
 
 
 # --- Panel administrativo (staff) ---

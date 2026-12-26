@@ -29,7 +29,7 @@
           <p class="mb-0"><strong>Propósito de tenencia:</strong> {{ solicitud.get_proposito_display }}</p>
         </div>
       </div>
-      <div class="card shadow-sm">
+      <div class="card shadow-sm" id="add-followup" tabindex="-1">
         <div class="card-body">
           <h2 class="h5">Seguimientos post-adopción</h2>
           {% for f in solicitud.seguimientos.all %}
@@ -84,4 +84,7 @@
       </div>
     </div>
   </div>
+{% endblock %}
+{% block extra_js %}
+  {% include "includes/focus_invalid_card.html" %}
 {% endblock %}
