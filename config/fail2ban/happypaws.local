@@ -1,0 +1,15 @@
+# Jail de fail2ban para Happy Paws (#105). Va en /etc/fail2ban/jail.d/.
+[happypaws-nginx]
+enabled  = true
+filter   = happypaws-nginx
+backend  = polling
+logpath  = /var/lib/docker/containers/*/*-json.log
+# 5 pedidos cortados en 10 minutos: 1 hora de bloqueo, que se duplica si reincide.
+maxretry = 5
+findtime = 10m
+bantime  = 1h
+bantime.increment = true
+# Los puertos que publica Docker no pasan por la cadena INPUT, por eso el
+# bloqueo va en DOCKER-USER, que Docker revisa antes de llegar a los contenedores.
+banaction = iptables-multiport[chain="DOCKER-USER"]
+port     = http,https
