@@ -1,4 +1,5 @@
-from constants import N_MAXIMO_OBJETOS_POR_PAGINA
+from constants import MAX_IMAGEN_BYTES, N_MAXIMO_OBJETOS_POR_PAGINA, MAX_IMAGEN_MiB
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 
 
@@ -27,7 +28,7 @@ class PaginacionTestMixin:
     """Mixin genérico para probar la paginación y su combinación con filtros en vistas de listas."""
 
     N_MAX_PAGINAS = 3
-    VIEWS = []
+    VIEWS = []  # Rellenado en las clases hijas
     model = None
     context_name = ""
     atributo_busqueda = "nombre"
@@ -116,3 +117,75 @@ class PaginacionTestMixin:
         self.assertEqual(len(res_p2.context[self.context_name]), N_MAXIMO_OBJETOS_POR_PAGINA)
         for i in range(3):
             self.assertNotContains(res_p2, f"{prefijo_nombre} NoMatch {i+1}")
+
+
+class BotonCompartirTestMixin:
+    """Mixin para probar la presencia del botón de compartir en las vistas de detalle."""
+
+    DETAIL_VIEW = ""  # Rellenado en las clases hijas
+    model = None
+
+    def test_boton_compartir_presente(self):
+        """Prueba que el componente de compartir y la acción de copiar se rendericen."""
+        instancia = self.model.objects.first()
+        response = self.client.get(reverse(self.DETAIL_VIEW, kwargs={"pk": instancia.pk}))
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "data-social-share")
+        self.assertContains(response, "data-share-copy")
+        self.assertContains(response, "data-share-status")
+
+
+class TamanoMaximoImagenesMixin:
+    """Comprueba el límite de tamaño en todos los formularios configurados."""
+
+    FORM_CASES = ()
+
+    def crear_imagen_simulada(self, tamano_bytes):
+        """Crea un JPEG válido del tamaño solicitado, rellenándolo con segmentos APP."""
+        from io import BytesIO
+
+        from PIL import Image
+
+        buffer = BytesIO()
+        Image.new("RGB", (1, 1)).save(buffer, format="JPEG")
+        jpeg = buffer.getvalue()
+        bytes_por_agregar = tamano_bytes - len(jpeg)
+        if bytes_por_agregar < 0:
+            raise ValueError("El tamaño solicitado es menor al de un JPEG válido.")
+
+        tamanos_segmentos = []
+        if bytes_por_agregar:
+            cantidad_segmentos = (bytes_por_agregar + 65536) // 65537
+            tamanos_segmentos = [bytes_por_agregar // cantidad_segmentos] * cantidad_segmentos
+            for indice in range(bytes_por_agregar % cantidad_segmentos):
+                tamanos_segmentos[indice] += 1
+        segmentos = [
+            b"\xff\xe0" + (tamano_segmento - 2).to_bytes(2, "big") + (b"\x00" * (tamano_segmento - 4))
+            for tamano_segmento in tamanos_segmentos
+        ]
+
+        imagen_bytes = jpeg[:2] + b"".join(segmentos) + jpeg[2:]
+        if len(imagen_bytes) != tamano_bytes:
+            raise AssertionError("El archivo simulado no tiene el tamaño solicitado.")
+        return SimpleUploadedFile("imagen_simulada.jpg", imagen_bytes, content_type="image/jpeg")
+
+    def test_subida_imagen_hasta_el_limite(self):
+        for form_class, field_name, data in self.FORM_CASES:
+            with self.subTest(form=form_class.__name__):
+                form = form_class(
+                    data=data,
+                    files={field_name: self.crear_imagen_simulada(MAX_IMAGEN_BYTES)},
+                )
+                self.assertTrue(form.is_valid(), form.errors)
+
+    def test_subida_imagen_superior_al_limite(self):
+        mensaje = f"El tamaño de la imagen a subir no debe exceder de {MAX_IMAGEN_MiB} MiB."
+        for form_class, field_name, data in self.FORM_CASES:
+            with self.subTest(form=form_class.__name__):
+                form = form_class(
+                    data=data,
+                    files={field_name: self.crear_imagen_simulada(MAX_IMAGEN_BYTES + 1)},
+                )
+                self.assertFalse(form.is_valid())
+                self.assertIn(mensaje, form.errors[field_name])

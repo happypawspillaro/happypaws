@@ -14,6 +14,7 @@ from dataclasses import dataclass
 
 from core.templatetags.whatsapp_filters import whatsapp_link
 from django.utils.dateformat import format as formatear_fecha
+from happypaws.utils import quitar_tildes
 
 # Los hashtags van sin tildes: Facebook y TikTok los cortan en la letra con tilde.
 HASHTAG_FUNDACION = "#happypawspillaro"
@@ -45,11 +46,6 @@ def _letra_negrita(letra: str) -> str:
     return letra
 
 
-def _quitar_tildes(texto: str) -> str:
-    descompuesto = unicodedata.normalize("NFD", texto)
-    return "".join(c for c in descompuesto if not unicodedata.combining(c))
-
-
 def negrita(texto: str, tildes: bool = False) -> str:
     """Pasa el texto a negrita de Unicode.
 
@@ -57,13 +53,13 @@ def negrita(texto: str, tildes: bool = False) -> str:
     los celulares Facebook las muestra separadas de la letra. Con
     `tildes=True` se conservan, por si algún día se ven bien.
     """
-    texto = unicodedata.normalize("NFD", texto) if tildes else _quitar_tildes(texto)
+    texto = unicodedata.normalize("NFD", texto) if tildes else quitar_tildes(texto)
     return "".join(_letra_negrita(c) for c in texto)
 
 
 def _hashtag(texto: str) -> str:
     """'San Miguelito' -> '#SanMiguelito'; '' -> ''."""
-    palabras = re.findall(r"[A-Za-z0-9]+", _quitar_tildes(texto or ""))
+    palabras = re.findall(r"[A-Za-z0-9]+", quitar_tildes(texto or ""))
     return "#" + "".join(p[:1].upper() + p[1:] for p in palabras) if palabras else ""
 
 

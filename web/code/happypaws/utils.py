@@ -1,4 +1,5 @@
 import logging
+import unicodedata
 
 from constants import CANTONES, N_MAXIMO_OBJETOS_POR_PAGINA, PARROQUIAS_CANTON
 from django.core.paginator import EmptyPage, Page, PageNotAnInteger, Paginator
@@ -35,6 +36,20 @@ def componer_ubicacion_display(
         ubicacion += f" / {instancia.barrio}"
 
     return ubicacion
+
+
+def quitar_tildes(texto: str) -> str:
+    """Quita tildes y diéresis, y devuelve a su letra normal las letras decorativas
+    de Unicode que se usan en redes sociales (𝗮 → a).
+
+    Args:
+        texto (str): Texto original.
+
+    Returns:
+        str: Texto sin marcas diacríticas.
+    """
+    descompuesto = unicodedata.normalize("NFKD", texto)
+    return "".join(c for c in descompuesto if not unicodedata.combining(c))
 
 
 def obtener_diccionario_de_choices(choices: list[tuple[str, str]]) -> dict:

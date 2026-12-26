@@ -1,0 +1,11 @@
+{% if invalid_card_id %}
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const target = document.getElementById("{{ invalid_card_id|escapejs }}");
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        target.focus({ preventScroll: true });
+      }
+    });
+  </script>
+{% endif %}

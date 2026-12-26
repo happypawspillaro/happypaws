@@ -15,6 +15,7 @@ comandos
 Comandos
 direccion
 flor
+fo
 foto
 funcional
 hace
@@ -30,6 +31,7 @@ mis
 momento
 oficial
 oficial
+pares
 pase
 posible
 requiere
