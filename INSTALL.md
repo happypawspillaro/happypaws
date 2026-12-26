@@ -274,4 +274,3 @@ nginx ya corta los pedidos de bots (444) y los que se pasan del límite (429) ([
 Para desbloquear una IP: `sudo fail2ban-client set happypaws-nginx unbanip <IP>`.
 
 El jail lee el log JSON que Docker guarda de cada contenedor, así que necesita el driver de log por defecto (`json-file`). Los bloqueos van en la cadena `DOCKER-USER` porque los puertos que publica Docker no pasan por `INPUT`.
-
