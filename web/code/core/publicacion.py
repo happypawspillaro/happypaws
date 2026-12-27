@@ -117,10 +117,8 @@ def texto_reporte(reporte, url: str) -> Publicacion:
     emoji, titulo, llamado = encabezados.get(reporte.tipo, ("🐾", reporte.get_tipo_display().upper(), ""))
     emojis = _emojis(emoji, reporte.especie)
 
-    # El contacto se publica solo mientras también se ve en la página del reporte,
-    # y nunca en maltrato, para no exponer a quien denuncia.
-    publicar_contacto = reporte.permite_avistamientos and reporte.contacto_visible
-    whatsapp = whatsapp_link(reporte.contacto_reportante) if publicar_contacto else None
+    # El contacto se publica solo mientras también se ve en la página del reporte.
+    whatsapp = whatsapp_link(reporte.contacto_reportante) if reporte.contacto_publico else None
 
     fecha = _fecha(reporte.fecha_avistamiento)
     if reporte.hora_aproximada:

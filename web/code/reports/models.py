@@ -14,6 +14,7 @@ from core.seo import ubicacion_seo
 from django.db import models
 from django.urls import reverse
 from django.utils import timezone
+
 from happypaws.utils import componer_ubicacion_display
 
 
@@ -109,7 +110,18 @@ class Report(models.Model):
         return self.creado + timedelta(days=DIAS_CONTACTO_VISIBLE) >= timezone.now()
 
     @property
+    def contacto_publico(self):
+        """El contacto se publica solo mientras ayuda a encontrar a la mascota.
+
+        Nunca en maltrato, para no exponer a quien denuncia.
+        """
+        return self.permite_avistamientos and self.contacto_visible
+
+    @property
     def reportante_publico(self):
+        """Nombre que ve el público. Quien denuncia un maltrato es siempre anónimo."""
+        if not self.permite_avistamientos:
+            return "Anónimo"
         return self.nombre_reportante.strip() or "Anónimo"
 
     @property
