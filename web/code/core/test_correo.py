@@ -6,7 +6,6 @@ from django.conf import settings
 from django.core import mail
 from django.core.exceptions import ImproperlyConfigured
 from django.test import RequestFactory, SimpleTestCase, override_settings
-
 from happypaws.correo import ajustes_correo
 
 from .notifications import avisar_fundacion, enviar_aviso

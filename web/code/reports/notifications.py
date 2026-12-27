@@ -4,7 +4,6 @@ from core.notifications import enviar_aviso
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-
 from happypaws.utils import componer_ubicacion_display
 
 
