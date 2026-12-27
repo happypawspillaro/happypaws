@@ -1,6 +1,7 @@
 from itertools import groupby
 
 from accounts.decorators import staff_required
+from core.notifications import avisar_fundacion
 from django.contrib import messages
 from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -74,6 +75,14 @@ def detail(request, pk):
             donacion.caso = caso
             donacion.verificado = False
             donacion.save()
+            avisar_fundacion(
+                request,
+                f"Nuevo aporte por verificar en «{caso.titulo}»",
+                f"Se registró un aporte de ${donacion.monto} para el caso «{caso.titulo}». "
+                "Revisa el comprobante para verificarlo.",
+                "medical_cases:manage_detail",
+                caso.pk,
+            )
             messages.success(
                 request,
                 "¡Gracias por tu aporte! La fundación verificará tu donación pronto.",

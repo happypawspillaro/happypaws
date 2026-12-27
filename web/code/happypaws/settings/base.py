@@ -1,6 +1,8 @@
 import os
 from pathlib import Path
 
+from happypaws.correo import ajustes_correo
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 SECRET_KEY = os.getenv("SECRET_KEY")
 ALLOWED_HOSTS = os.getenv("ALLOWED_HOSTS", "localhost").split(",")
@@ -126,6 +128,21 @@ DJANGO_LOG_LEVEL = os.getenv("DJANGO_LOG_LEVEL", "INFO")
 # Usar 'verbose' en DEBUG para ver los threads, 'simple' para producción
 LOG_FORMATTER = "verbose" if DJANGO_LOG_LEVEL == "DEBUG" else "simple"
 
+# Correo. Por defecto la consola (los correos se imprimen, ideal en desarrollo).
+# En producción define EMAIL_URL, p. ej.:
+#   EMAIL_URL=smtp://usuario:clave@smtp.gmail.com:587/?tls=True
+globals().update(ajustes_correo(os.getenv("EMAIL_URL", "consolemail://")))
+# Un servidor de correo que no responde no debe dejar colgada la petición.
+EMAIL_TIMEOUT = 10
+DEFAULT_FROM_EMAIL = os.getenv(
+    "DEFAULT_FROM_EMAIL",
+    "Happy Paws Píllaro <no-reply@happypawspillaro.org>",
+)
+# Remitente de los correos de error que reciben los ADMINS.
+SERVER_EMAIL = DEFAULT_FROM_EMAIL
+# Correo de la fundación que recibe los avisos de reportes, solicitudes y aportes.
+FOUNDATION_EMAIL = os.getenv("FOUNDATION_EMAIL", "")
+
 # Configuraciones de logging
 LOGGING = {
     "version": 1,
@@ -141,16 +158,25 @@ LOGGING = {
             "style": "{",
         },
     },
+    "filters": {
+        "require_debug_false": {"()": "django.utils.log.RequireDebugFalse"},
+    },
     "handlers": {
         "console": {
             "level": DJANGO_LOG_LEVEL,
             "class": "logging.StreamHandler",
             "formatter": LOG_FORMATTER,  # Dynamically switches formatters
         },
+        # Envía los errores 500 a los ADMINS (solo con DEBUG=False).
+        "mail_admins": {
+            "level": "ERROR",
+            "filters": ["require_debug_false"],
+            "class": "django.utils.log.AdminEmailHandler",
+        },
     },
     "loggers": {
         "django": {
-            "handlers": ["console"],
+            "handlers": ["console", "mail_admins"],
             "level": DJANGO_LOG_LEVEL,
             "propagate": False,  # Changed to False to prevent duplicate logs in root
         },

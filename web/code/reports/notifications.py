@@ -1,9 +1,10 @@
 """Avisos por correo cuando alguien interactúa con un reporte."""
 
+from core.notifications import enviar_aviso
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.mail import send_mail
 from django.core.validators import validate_email
+
 from happypaws.utils import componer_ubicacion_display
 
 
@@ -23,7 +24,7 @@ def _destinatarios(reporte):
     contacto = (reporte.contacto_reportante or "").strip()
     if _es_email(contacto):
         destinatarios.append(contacto)
-    fundacion = getattr(settings, "FOUNDATION_EMAIL", "")
+    fundacion = settings.FOUNDATION_EMAIL
     if fundacion and fundacion not in destinatarios:
         destinatarios.append(fundacion)
     return destinatarios
@@ -32,8 +33,7 @@ def _destinatarios(reporte):
 def notify_report_activity(reporte, tipo, objeto, request=None):
     """Notifica un nuevo comentario o avistamiento.
 
-    ``tipo`` es ``"comentario"`` o ``"avistamiento"``. Falla en silencio: un
-    problema de correo nunca debe romper el envío del usuario.
+    ``tipo`` es ``"comentario"`` o ``"avistamiento"``.
     """
     destinatarios = _destinatarios(reporte)
     if not destinatarios:
@@ -61,10 +61,4 @@ def notify_report_activity(reporte, tipo, objeto, request=None):
         "— Happy Paws Píllaro"
     )
 
-    send_mail(
-        asunto,
-        cuerpo,
-        settings.DEFAULT_FROM_EMAIL,
-        destinatarios,
-        fail_silently=True,
-    )
+    enviar_aviso(asunto, cuerpo, destinatarios)

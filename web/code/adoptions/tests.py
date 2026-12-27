@@ -7,7 +7,8 @@ from core.tests_common.mixins import (
     TamanoMaximoImagenesMixin,
     UbicacionCompletaTestMixin,
 )
-from django.test import TestCase
+from django.core import mail
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .forms import FollowUpForm
@@ -62,6 +63,20 @@ class AdoptionFlowTests(UbicacionCompletaTestMixin, TestCase):
         )
         self.assertEqual(resp.status_code, 302)
         self.assertEqual(AdoptionApplication.objects.count(), 1)
+
+    @override_settings(FOUNDATION_EMAIL="fundacion@example.com")
+    def test_solicitud_publica_avisa_a_la_fundacion_sin_datos_personales(self):
+        self.client.post(
+            reverse("adoptions:apply", args=[self.animal.pk]), {**self._datos_solicitud(), "acepta_privacidad": True}
+        )
+        solicitud = AdoptionApplication.objects.get()
+        self.assertEqual(len(mail.outbox), 1)
+        correo = mail.outbox[0]
+        self.assertEqual(correo.to, ["fundacion@example.com"])
+        self.assertIn("Canela", correo.subject)
+        self.assertIn(reverse("adoptions:manage_detail", args=[solicitud.pk]), correo.body)
+        for dato in ("María Pérez", "1804567890", "0991234567", "maria@example.com"):
+            self.assertNotIn(dato, correo.body)
 
     def test_aprobar_solicitud_marca_animal_adoptado(self):
         solicitud = AdoptionApplication.objects.create(animal=self.animal, **self._datos_solicitud())
