@@ -436,6 +436,7 @@ class ContactoVisibleTests(TestCase):
     """El contacto del reportante se oculta al público tras 30 días (issue #34)."""
 
     def _envejecer(self, reporte, dias):
+        # `creado` usa auto_now_add, que ignora el valor al crear: por eso se cambia con update().
         Report.objects.filter(pk=reporte.pk).update(creado=timezone.now() - timedelta(days=dias))
         reporte.refresh_from_db()
 

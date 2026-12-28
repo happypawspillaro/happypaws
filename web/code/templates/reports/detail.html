@@ -75,7 +75,10 @@
         </li>
         {% if reporte.contacto_reportante %}
           {% if reporte.contacto_publico or user.is_staff %}
-            <li><i class="bi bi-telephone"></i> <strong>Contacto:</strong> {{ reporte.contacto_reportante }}</li>
+            <li>
+              <i class="bi bi-telephone"></i> <strong>Contacto:</strong> {{ reporte.contacto_reportante }}
+              {% include "includes/whatsapp_link.html" with numero=reporte.contacto_reportante extra_class="ms-2 py-0" %}
+            </li>
           {% elif reporte.permite_avistamientos %}
             <li class="text-muted small">
               <i class="bi bi-telephone"></i> Contacto oculto (reporte de hace más de {{ dias_contacto_visible }} días).
@@ -85,9 +88,6 @@
       </ul>
       <p>{{ reporte.descripcion|linebreaks }}</p>
       <div class="d-flex flex-wrap gap-2">
-        {% if reporte.contacto_publico or user.is_staff %}
-          {% include "includes/whatsapp_link.html" with numero=reporte.contacto_reportante %}
-        {% endif %}
         {% if reporte.permite_avistamientos %}
           <a href="#avistamientos" class="btn btn-primary btn-sm">
             <i class="bi bi-binoculars"></i> Reportar avistamiento ({{ avistamientos|length }})
