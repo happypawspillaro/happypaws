@@ -6,6 +6,7 @@ from io import BytesIO
 
 from accounts.models import User
 from core.tests_common.mixins import BotonCompartirTestMixin, TamanoMaximoImagenesMixin
+from django.core import mail
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
@@ -317,6 +318,18 @@ class MedicalCaseViewsTests(TestCase):
         donacion = Donation.objects.get(caso=self.caso)
         self.assertEqual(donacion.monto, Decimal("25.00"))
         self.assertFalse(donacion.verificado)
+
+    @override_settings(FOUNDATION_EMAIL="fundacion@example.com")
+    def test_donacion_publica_avisa_a_la_fundacion(self):
+        self.client.post(
+            self.caso.get_absolute_url(),
+            {"monto": "25.00", "fecha": date.today().isoformat(), "acepta_privacidad": True},
+        )
+        self.assertEqual(len(mail.outbox), 1)
+        correo = mail.outbox[0]
+        self.assertEqual(correo.to, ["fundacion@example.com"])
+        self.assertIn("Caso de Firulais", correo.subject)
+        self.assertIn(reverse("medical_cases:manage_detail", args=[self.caso.pk]), correo.body)
 
     def test_detail_representa_donacion_invalida_sin_guardarla(self):
         respuesta = self.client.post(self.caso.get_absolute_url(), {"monto": "no-es-monto"})

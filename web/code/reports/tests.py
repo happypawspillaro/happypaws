@@ -520,6 +520,17 @@ class NotificationTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
         self.assertEqual(mail.outbox[0].to, ["fundacion@example.com"])
 
+    def test_reporte_nuevo_avisa_a_la_fundacion_sin_datos_personales(self):
+        self.client.post(reverse("reports:create"), _datos_reporte_validos())
+        reporte = Report.objects.get()
+        self.assertEqual(len(mail.outbox), 1)
+        correo = mail.outbox[0]
+        self.assertEqual(correo.to, ["fundacion@example.com"])
+        self.assertIn(reporte.titulo, correo.subject)
+        self.assertIn(f"http://testserver{reporte.get_absolute_url()}", correo.body)
+        self.assertNotIn(reporte.nombre_reportante, correo.body)
+        self.assertNotIn(reporte.contacto_reportante, correo.body)
+
 
 # web/code/reports/tests.py
 class TestReportesView(PaginacionTestMixin, TestCase):

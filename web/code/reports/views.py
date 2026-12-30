@@ -1,5 +1,6 @@
 from accounts.decorators import staff_required
 from constants import DIAS_CONTACTO_VISIBLE, MAX_FOTOS
+from core.notifications import avisar_fundacion
 from core.publicacion import texto_reporte
 from django.contrib import messages
 from django.db import transaction
@@ -89,6 +90,13 @@ def create(request):
                     foto = foto_form.save(commit=False)
                     foto.reporte = reporte
                     foto.save()
+            avisar_fundacion(
+                request,
+                f"Nuevo reporte por revisar: «{reporte.titulo}»",
+                f"Entró un reporte de {reporte.get_tipo_display().lower()} y espera tu aprobación para publicarse.",
+                "reports:detail",
+                reporte.pk,
+            )
             messages.success(
                 request,
                 "¡Gracias por ayudar a la comunidad! Tu reporte está en proceso de "

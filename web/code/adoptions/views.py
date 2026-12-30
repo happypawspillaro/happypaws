@@ -1,5 +1,6 @@
 from accounts.decorators import staff_required
 from animals.models import Animal, EstadoAnimal
+from core.notifications import avisar_fundacion
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 
@@ -21,6 +22,13 @@ def apply(request, animal_pk):
         if request.user.is_authenticated:
             solicitud.usuario = request.user
         solicitud.save()
+        avisar_fundacion(
+            request,
+            f"Nueva solicitud de adopción para «{animal.nombre}»",
+            f"Alguien solicitó adoptar a «{animal.nombre}». La solicitud espera tu revisión.",
+            "adoptions:manage_detail",
+            solicitud.pk,
+        )
         messages.success(
             request,
             "¡Gracias! Tu solicitud fue enviada. La fundación se pondrá en contacto contigo.",
