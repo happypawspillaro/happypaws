@@ -112,9 +112,10 @@ class Report(models.Model):
     def contacto_publico(self):
         """El contacto se publica solo mientras ayuda a encontrar a la mascota.
 
-        Nunca en maltrato, para no exponer a quien denuncia.
+        Nunca en maltrato, para no exponer a quien denuncia, ni cuando el
+        reporte ya está resuelto.
         """
-        return self.permite_avistamientos and self.contacto_visible
+        return self.permite_avistamientos and self.estado == EstadoReporte.ABIERTO and self.contacto_visible
 
     @property
     def reportante_publico(self):

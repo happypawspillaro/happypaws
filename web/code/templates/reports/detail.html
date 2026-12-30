@@ -81,7 +81,12 @@
             </li>
           {% elif reporte.permite_avistamientos %}
             <li class="text-muted small">
-              <i class="bi bi-telephone"></i> Contacto oculto (reporte de hace más de {{ dias_contacto_visible }} días).
+              <i class="bi bi-telephone"></i>
+              {% if reporte.contacto_visible %}
+                Contacto oculto (reporte resuelto).
+              {% else %}
+                Contacto oculto (reporte de hace más de {{ dias_contacto_visible }} días).
+              {% endif %}
             </li>
           {% endif %}
         {% endif %}

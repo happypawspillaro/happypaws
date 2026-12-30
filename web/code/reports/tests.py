@@ -469,6 +469,18 @@ class ContactoVisibleTests(TestCase):
         self.assertNotContains(resp, "991234567")
         self.assertContains(resp, "Contacto oculto")
 
+    def test_publico_no_ve_contacto_de_reporte_resuelto(self):
+        reporte = crear_reporte(contacto_reportante="0991234567", estado=EstadoReporte.RESUELTO)
+        resp = self.client.get(reporte.get_absolute_url())
+        self.assertNotContains(resp, "991234567")
+        self.assertContains(resp, "Contacto oculto (reporte resuelto)")
+
+    def test_staff_ve_contacto_de_reporte_resuelto(self):
+        User.objects.create_user(username="staff", password="x", is_staff=True)
+        self.client.login(username="staff", password="x")
+        reporte = crear_reporte(contacto_reportante="0991234567", estado=EstadoReporte.RESUELTO)
+        self.assertContains(self.client.get(reporte.get_absolute_url()), "wa.me/593991234567")
+
     def test_publico_no_ve_nombre_ni_contacto_en_maltrato(self):
         reporte = crear_reporte(
             tipo=TipoReporte.MALTRATO, nombre_reportante="Denunciante Pérez", contacto_reportante="0991234567"
