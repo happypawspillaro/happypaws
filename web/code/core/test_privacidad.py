@@ -31,7 +31,7 @@ class PaginaPrivacidadTests(TestCase):
 
     def test_muestra_los_dias_que_el_contacto_es_publico(self):
         resp = self.client.get(reverse("core:privacidad"))
-        self.assertContains(resp, f"tu contacto hasta {DIAS_CONTACTO_VISIBLE} días")
+        self.assertContains(resp, f"mientras el caso esté abierto y, como máximo, hasta {DIAS_CONTACTO_VISIBLE} días")
 
     def test_footer_enlaza_la_politica_y_el_aviso_de_cookies(self):
         resp = self.client.get(reverse("core:home"))

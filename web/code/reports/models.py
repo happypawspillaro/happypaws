@@ -109,7 +109,19 @@ class Report(models.Model):
         return self.creado + timedelta(days=DIAS_CONTACTO_VISIBLE) >= timezone.now()
 
     @property
+    def contacto_publico(self):
+        """El contacto se publica solo mientras ayuda a encontrar a la mascota.
+
+        Nunca en maltrato, para no exponer a quien denuncia, ni cuando el
+        reporte ya está resuelto.
+        """
+        return self.permite_avistamientos and self.estado == EstadoReporte.ABIERTO and self.contacto_visible
+
+    @property
     def reportante_publico(self):
+        """Nombre que ve el público. Quien denuncia un maltrato es siempre anónimo."""
+        if not self.permite_avistamientos:
+            return "Anónimo"
         return self.nombre_reportante.strip() or "Anónimo"
 
     @property

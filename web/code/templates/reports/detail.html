@@ -65,20 +65,34 @@
         {% if reporte.senales_distinguibles %}
           <li><i class="bi bi-stars"></i> <strong>Señales distinguibles:</strong> {{ reporte.senales_distinguibles }}</li>
         {% endif %}
-        <li><i class="bi bi-person"></i> <strong>Reportado por:</strong> {{ reporte.reportante_publico }}</li>
-        {% if reporte.contacto_reportante %}
-          {% if reporte.contacto_visible or user.is_staff %}
-            <li><i class="bi bi-telephone"></i> <strong>Contacto:</strong> {{ reporte.contacto_reportante }}</li>
+        <li>
+          <i class="bi bi-person"></i> <strong>Reportado por:</strong>
+          {% if user.is_staff %}
+            {{ reporte.nombre_reportante|default:"Anónimo" }}
           {% else %}
+            {{ reporte.reportante_publico }}
+          {% endif %}
+        </li>
+        {% if reporte.contacto_reportante %}
+          {% if reporte.contacto_publico or user.is_staff %}
+            <li>
+              <i class="bi bi-telephone"></i> <strong>Contacto:</strong> {{ reporte.contacto_reportante }}
+              {% include "includes/whatsapp_link.html" with numero=reporte.contacto_reportante extra_class="ms-2 py-0" %}
+            </li>
+          {% elif reporte.permite_avistamientos %}
             <li class="text-muted small">
-              <i class="bi bi-telephone"></i> Contacto oculto (reporte de hace más de {{ dias_contacto_visible }} días).
+              <i class="bi bi-telephone"></i>
+              {% if reporte.contacto_visible %}
+                Contacto oculto (reporte resuelto).
+              {% else %}
+                Contacto oculto (reporte de hace más de {{ dias_contacto_visible }} días).
+              {% endif %}
             </li>
           {% endif %}
         {% endif %}
       </ul>
       <p>{{ reporte.descripcion|linebreaks }}</p>
       <div class="d-flex flex-wrap gap-2">
-        {% include "includes/whatsapp_link.html" with numero=reporte.contacto_reportante %}
         {% if reporte.permite_avistamientos %}
           <a href="#avistamientos" class="btn btn-primary btn-sm">
             <i class="bi bi-binoculars"></i> Reportar avistamiento ({{ avistamientos|length }})

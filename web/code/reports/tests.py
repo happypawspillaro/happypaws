@@ -436,6 +436,7 @@ class ContactoVisibleTests(TestCase):
     """El contacto del reportante se oculta al público tras 30 días (issue #34)."""
 
     def _envejecer(self, reporte, dias):
+        # `creado` usa auto_now_add, que ignora el valor al crear: por eso se cambia con update().
         Report.objects.filter(pk=reporte.pk).update(creado=timezone.now() - timedelta(days=dias))
         reporte.refresh_from_db()
 
@@ -459,6 +460,45 @@ class ContactoVisibleTests(TestCase):
         resp = self.client.get(reporte.get_absolute_url())
         self.assertNotContains(resp, "ana@example.com")
         self.assertContains(resp, "Contacto oculto")
+
+    def test_publico_no_ve_whatsapp_de_contacto_vencido(self):
+        reporte = crear_reporte(contacto_reportante="0991234567")
+        self.assertContains(self.client.get(reporte.get_absolute_url()), "wa.me/593991234567")
+        self._envejecer(reporte, dias=31)
+        resp = self.client.get(reporte.get_absolute_url())
+        self.assertNotContains(resp, "991234567")
+        self.assertContains(resp, "Contacto oculto")
+
+    def test_publico_no_ve_contacto_de_reporte_resuelto(self):
+        reporte = crear_reporte(contacto_reportante="0991234567", estado=EstadoReporte.RESUELTO)
+        resp = self.client.get(reporte.get_absolute_url())
+        self.assertNotContains(resp, "991234567")
+        self.assertContains(resp, "Contacto oculto (reporte resuelto)")
+
+    def test_staff_ve_contacto_de_reporte_resuelto(self):
+        User.objects.create_user(username="staff", password="x", is_staff=True)
+        self.client.login(username="staff", password="x")
+        reporte = crear_reporte(contacto_reportante="0991234567", estado=EstadoReporte.RESUELTO)
+        self.assertContains(self.client.get(reporte.get_absolute_url()), "wa.me/593991234567")
+
+    def test_publico_no_ve_nombre_ni_contacto_en_maltrato(self):
+        reporte = crear_reporte(
+            tipo=TipoReporte.MALTRATO, nombre_reportante="Denunciante Pérez", contacto_reportante="0991234567"
+        )
+        resp = self.client.get(reporte.get_absolute_url())
+        self.assertNotContains(resp, "Denunciante Pérez")
+        self.assertNotContains(resp, "991234567")
+        self.assertContains(resp, "Anónimo")
+
+    def test_staff_ve_nombre_y_contacto_en_maltrato(self):
+        User.objects.create_user(username="staff", password="x", is_staff=True)
+        self.client.login(username="staff", password="x")
+        reporte = crear_reporte(
+            tipo=TipoReporte.MALTRATO, nombre_reportante="Denunciante Pérez", contacto_reportante="0991234567"
+        )
+        resp = self.client.get(reporte.get_absolute_url())
+        self.assertContains(resp, "Denunciante Pérez")
+        self.assertContains(resp, "wa.me/593991234567")
 
     def test_staff_sigue_viendo_contacto_vencido(self):
         User.objects.create_user(username="staff", password="x", is_staff=True)
